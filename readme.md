@@ -4,12 +4,12 @@
 
 This is a separate GPL-licensed adaptation of [ChatGPT Desktop Access](https://github.com/jcoffin1/chatgpt-desktop-access), with independent settings and an app module scoped to Claude Desktop. Both add-ons can remain installed.
 
-The first beta has now been used with Claude and stable NVDA 2026.2. Version 2026.2.2 addresses activity and history bugs found in that NVDA log, with automated regression tests. Live post-update verification and broader feature testing remain ongoing. Claude-specific detection still relies on English accessibility labels; some versions may expose different labels or unusable message boundaries. This release does not claim verified feature parity.
+The current compatibility changes were exercised with Claude 19.28495.1.0 and NVDA 2026.3.2 in French. Composer and message detection use native routes, roles and structure. Earlier structures remain covered by regression tests. Detailed inherited activity and quota wording still includes English recognition patterns; full feature parity and live compatibility with every earlier application release are not claimed.
 
 ## Install and start
 
-1. Use the stable NVDA 2026.2 release and install the official Claude Desktop Windows app.
-2. Download `claudeDesktopAccess-2026.2.2.nvda-addon` from this repository's Releases page. Open it, accept NVDA's installation dialog, and restart NVDA when prompted.
+1. Install the official Claude Desktop app on Windows and use a supported version of NVDA.
+2. For the published beta, download the add-on from [Releases](https://github.com/jcoffin1/claude-desktop-access/releases). To test unreleased changes in this branch, run `.\build.ps1` and use the package in `outputs`. Open the package, accept NVDA's installation dialog and restart NVDA when prompted.
 3. Open NVDA Settings, then **Claude Desktop Access**. Test the selected speech, Braille and sound outputs.
 4. Open Claude and a disposable test conversation. Test in both focus mode and browse mode.
 
@@ -27,7 +27,9 @@ The add-on does not require an API key or a paid subscription. Test whichever Cl
 
 Each default is separately assignable under NVDA Preferences > Input Gestures > Claude Desktop Access. Control+number replaces any native Claude action on those keys; remove or reassign the add-on gestures if you prefer Claude's shortcuts. Default gestures apply only while the `claude` application has focus. Terminal-based Claude Code and browser tabs are outside this beta's scope.
 
-Additional unassigned actions include returning to the prompt, searchable chat history, current activity, announcement history, pause/resume, verbosity, privacy redaction, support reports, and the inherited embedded-browser tools. Assign shortcuts only to the actions you want. General plug-in actions are unassigned by default; manually binding one may make that action available globally.
+NVDA+Alt+M can override NVDA's math interaction command in Claude. Reassign conflicting keys in Input Gestures and verify them with NVDA+1. If the grave accent is a dead key on your keyboard, check whether NVDA+Alt+N is free before assigning it to navigation.
+
+All commands are local to Claude Desktop. You can assign 14 additional commands, including searchable chat history, current activity, announcement history, pause, verbosity, privacy redaction and support reports. Open NVDA Preferences > Input Gestures > Claude Desktop Access while focused in Claude. If you assigned a shortcut to the former global plugin, you may need to assign it again in the application module. The add-on leaves your personal gesture file intact.
 
 ## Features and beta status
 
@@ -46,20 +48,24 @@ All rows require live tester verification; automated checks cover shared logic a
 | Artifacts and attachments | Search recognized controls, move focus, or explicitly activate; never automatically publish artifacts or upload files |
 | Dialogs and permissions | Inherited focus handling and permission/input announcements; approvals stay with the user |
 | Voice | Experimental native-control actions; a missing-control message is expected where voice is not exposed |
-| Embedded browser | Inherited navigator, page summary, snapshot, native focus and loading support; detection remains unverified in Claude |
+| Embedded browser | Ordinary NVDA browsing and optional loading notices for recognized embedded pages |
 | Support | Configuration repair, compatibility self-test, sanitized diagnostics, import/export and release notes |
 
-**Known limits:** Some Claude message containers may be unlabeled, causing recent-message review to report no messages. History is limited to what the app exposes; it does not retrieve hidden account history, read private databases, or assume Codex storage formats. Archive/pin actions are experimental and only work when matching native controls exist. Account-wide quotas, model identity, and complete artifact contents are not independently queried. English recognition patterns need tester samples before translation to other interface languages. Claude may change its interface without notice.
+**Known limits:** Unknown author containers and incomplete message loading can still prevent recent-message review; the add-on does not infer a speaker from alternating positions. History is limited to what the app exposes; it does not retrieve hidden account history or read private databases. Account-wide quotas, model identity and complete artifact contents are not independently queried. Detailed inherited activity and quota wording still has English recognition patterns. Claude may change its interface without notice.
 
 In the navigation dialog, type to filter, Tab to the list, and use the Arrow keys. Enter or **Move to item** focuses the selected control. **Activate item** performs its native action. Escape closes. Scans happen only on request, stop at a bounded limit, and yield between slices. Native accessibility calls can still be slow on some machines; report delays.
-
-In the Claude Code editor, use Up/Down in focus mode to recall prompts through Claude's own input history. When Claude replaces the editor text, the add-on reads the recalled prompt, including multiple lines. It uses the accessible editor contents without matching the translated history announcement or keeping a separate prompt history. Ordinary line movement and selection retain NVDA's standard behavior.
-
-The recalled prompt is editable immediately. Use Left/Right, Control+Left/Right and Home/End to position the caret, then type your changes. In a single-line prompt, Up/Down can continue recalling history because Claude handles those keys at the first or last visual line. If the keys read the page instead of moving the editing caret, return to the editor and use NVDA+Space to enable focus mode. Prompt recall and editing were tested with the French Claude interface and NVDA; multiline recall still needs live verification.
 
 For Control+1 through Control+0 in long Claude Code conversations, the add-on uses Claude's native accessibility paging buttons to load missing recent messages on demand. It preserves their actual positions rather than skipping unloaded gaps. Loading is limited to five seconds and stops when you press another key, leave Claude or change sessions. The transcript may scroll as Claude loads a page; focus returns to the prompt when the request started there. Controls are identified by their native structure and surrounding message positions, without matching translated button names.
 
 Recent-message shortcuts announce the speaker and message text directly, without repeating the message number.
+
+For Claude's Chromium render surface, the app module prefers NVDA's IA2 provider. In the tested release, the alternative UIA TextPattern flattens the conversation and loses the article and paging metadata. This app-specific workaround does not change NVDA's general Chromium setting or provider selection in other applications.
+
+The composer accepts both the former rounded container and the current native `box` identifier within a verified Claude document. Mode detection uses the current conversation route, with the older native mode controls retained as a fallback.
+
+In the Claude Code editor, use Up/Down in focus mode to recall prompts through Claude's own input history. When Claude replaces the editor text, the add-on reads the recalled prompt, including multiple lines. It uses the accessible editor contents without matching the translated history announcement or keeping a separate prompt history. Ordinary line movement and selection retain NVDA's standard behavior.
+
+The recalled prompt is editable immediately. Use Left/Right, Control+Left/Right and Home/End to position the caret, then type your changes. In a single-line prompt, Up/Down can continue recalling history because Claude handles those keys at the first or last visual line. If the keys read the page instead of moving the editing caret, return to the editor and use NVDA+Space to enable focus mode. Prompt recall and editing were tested with the French Claude interface and NVDA; multiline recall still needs live verification.
 
 Completion is inferred from exposed activity and the disappearance of a Stop control after a settling delay. It means generation appears to have ended, not that Claude's work succeeded. Cancel/error scenarios are particularly important beta tests.
 

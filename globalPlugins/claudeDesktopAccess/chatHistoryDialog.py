@@ -11,12 +11,11 @@ addonHandler.initTranslation()
 class ChatHistoryDialog(wx.Dialog):
 	"""Search and operate recent and archived titles exposed by Claude."""
 
-	def __init__(self, parent, mode, agentName, recentTitles, archivedTitles, archivedLoaded, onRefresh, onAction, onClose):
+	def __init__(self, parent, agentName, recent, archived, archivedLoaded, onRefresh, onAction, onClose):
 		super().__init__(parent, title=_("{agent} chat history").format(agent=agentName))
-		self._mode = mode
 		self._agentName = agentName
-		self._allRecentTitles = tuple(recentTitles)
-		self._allArchivedTitles = tuple(archivedTitles)
+		self._recent = self._allRecent = tuple(recent)
+		self._archived = self._allArchived = tuple(archived)
 		self._onActionCallback = onAction
 		self._onRefreshCallback = onRefresh
 		self._onCloseCallback = onClose
@@ -27,12 +26,11 @@ class ChatHistoryDialog(wx.Dialog):
 		self.search = wx.TextCtrl(self)
 		mainSizer.Add(self.search, flag=wx.EXPAND | wx.ALL, border=10)
 		mainSizer.Add(wx.StaticText(self, label=_("Recent chats:")), flag=wx.LEFT | wx.RIGHT, border=10)
-		self.recentList = wx.ListBox(self, choices=list(self._allRecentTitles), style=wx.LB_SINGLE)
+		self.recentList = wx.ListBox(self, choices=self._labels(self._recent), style=wx.LB_SINGLE)
 		mainSizer.Add(self.recentList, proportion=1, flag=wx.EXPAND | wx.ALL, border=10)
 		mainSizer.Add(wx.StaticText(self, label=_("Archived chats:")), flag=wx.LEFT | wx.RIGHT, border=10)
-		self._archivedLoaded = archivedLoaded
 		self._archivedEmptyMessage = self._emptyArchivedMessage(archivedLoaded)
-		archivedChoices = list(self._allArchivedTitles) or [self._archivedEmptyMessage]
+		archivedChoices = self._labels(self._archived) or [self._archivedEmptyMessage]
 		self.archivedList = wx.ListBox(self, choices=archivedChoices, style=wx.LB_SINGLE)
 		mainSizer.Add(self.archivedList, proportion=1, flag=wx.EXPAND | wx.ALL, border=10)
 		self.resultStatus = wx.StaticText(self, label="")
@@ -58,7 +56,7 @@ class ChatHistoryDialog(wx.Dialog):
 		self.Bind(wx.EVT_CLOSE, self._onClose)
 		self._selectFirst(self.recentList)
 		self._selectFirst(self.archivedList)
-		self._lastList = self.recentList
+		self._lastList = self.recentList if self._recent else self.archivedList
 		self._updateResultStatus()
 		self.search.SetFocus()
 
@@ -75,30 +73,44 @@ class ChatHistoryDialog(wx.Dialog):
 		if control.GetCount():
 			control.SetSelection(0)
 
+	@staticmethod
+	def _labels(rows):
+		"""Give duplicate titles distinct labels while preserving native row order."""
+		labels, used = [], set()
+		for row in rows:
+			label = row.title
+			number = 1
+			while label.casefold() in used:
+				number += 1
+				label = f"{row.title} ({number})"
+			labels.append(label)
+			used.add(label.casefold())
+		return labels
+
 	def _onFilter(self, evt):
 		query = self.search.GetValue().strip().casefold()
-		recentChoices = [title for title in self._allRecentTitles if query in title.casefold()]
-		archivedChoices = [title for title in self._allArchivedTitles if query in title.casefold()]
-		self.recentList.Set(recentChoices)
-		self.archivedList.Set(archivedChoices or ([self._archivedEmptyMessage] if not self._allArchivedTitles else []))
+		self._recent = tuple(row for row in self._allRecent if query in row.title.casefold())
+		self._archived = tuple(row for row in self._allArchived if query in row.title.casefold())
+		self.recentList.Set(self._labels(self._recent))
+		self.archivedList.Set(self._labels(self._archived) or ([self._archivedEmptyMessage] if not self._allArchived else []))
+		self._lastList = self.recentList if self._recent else self.archivedList
 		self._selectFirst(self.recentList)
 		self._selectFirst(self.archivedList)
 		self._updateResultStatus()
 
 	def _updateResultStatus(self):
-		recentCount = self.recentList.GetCount()
-		archivedCount = len(self._allArchivedTitles) if self.archivedList.GetCount() and not self._allArchivedTitles else self.archivedList.GetCount()
 		self.resultStatus.SetLabel(
 			_("{recent} recent results; {archived} archived results").format(
-				recent=recentCount, archived=archivedCount,
+				recent=len(self._recent), archived=len(self._archived),
 			)
 		)
 
 	def _onRefresh(self, evt):
-		recentTitles, archivedTitles, archivedLoaded = self._onRefreshCallback()
-		self._allRecentTitles = tuple(recentTitles)
-		self._allArchivedTitles = tuple(archivedTitles)
-		self._archivedLoaded = archivedLoaded
+		result = self._onRefreshCallback()
+		if result is None:
+			ui.message(_("The chat-history mode changed. Open chat history again"))
+			return
+		self._allRecent, self._allArchived, archivedLoaded = result
 		self._archivedEmptyMessage = self._emptyArchivedMessage(archivedLoaded)
 		self._onFilter(None)
 		ui.message(self.resultStatus.GetLabel())
@@ -108,7 +120,7 @@ class ChatHistoryDialog(wx.Dialog):
 			evt.Skip()
 			return
 		target = self.recentList if self.recentList.GetCount() else (
-			self.archivedList if self._allArchivedTitles and self.archivedList.GetCount() else None
+			self.archivedList if self._archived else None
 		)
 		if target is not None:
 			target.SetFocus()
@@ -119,12 +131,12 @@ class ChatHistoryDialog(wx.Dialog):
 	def _onOpen(self, evt):
 		selection = self.selectedEntry()
 		if selection is None:
-			if self._lastList is self.archivedList and not self._allArchivedTitles:
+			if self._lastList is self.archivedList and not self._allArchived:
 				ui.message(self._archivedEmptyMessage)
 			else:
 				ui.message(_("No matching {agent} chats").format(agent=self._agentName))
 			return
-		self._onActionCallback(selection[0], "open", selection[1], self._mode)
+		self._onActionCallback(selection, "open")
 		self.Close()
 
 	def _onCharHook(self, evt):
@@ -147,7 +159,7 @@ class ChatHistoryDialog(wx.Dialog):
 
 	def _showChatActionMenu(self, selection):
 		"""Move recent-chat focus to native actions; retain an archived-chat menu."""
-		if selection[1] != "archived":
+		if selection.source != "archived":
 			self._performSelectedAction(selection, "focusActions")
 			return
 		menu = wx.Menu()
@@ -164,7 +176,7 @@ class ChatHistoryDialog(wx.Dialog):
 	def _performSelectedAction(self, selection, action):
 		if self._closing:
 			return
-		self._onActionCallback(selection[0], action, selection[1], self._mode)
+		self._onActionCallback(selection, action)
 		self.Close()
 
 	def _onClose(self, evt):
@@ -181,7 +193,5 @@ class ChatHistoryDialog(wx.Dialog):
 		selection = control.GetSelection()
 		if selection == wx.NOT_FOUND:
 			return None
-		title = control.GetString(selection)
-		if title == self._archivedEmptyMessage:
-			return None
-		return title, ("archived" if control is self.archivedList else "recent")
+		rows = self._archived if control is self.archivedList else self._recent
+		return rows[selection] if 0 <= selection < len(rows) else None

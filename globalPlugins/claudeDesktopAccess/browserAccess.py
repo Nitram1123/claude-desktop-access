@@ -1,306 +1,87 @@
-"""Pure classification and presentation helpers for Claude's embedded browser."""
+"""Recognize nested Chromium pages and track native load events without reading page text."""
 
 import re
-from collections import Counter
 from urllib.parse import urlsplit
 
 
-_CONTAINER_PATTERN = re.compile(
-	r"\b(?:browser|web\s*view|webview|web preview|website preview)\b",
-	re.IGNORECASE,
-)
-_GENERIC_TITLES = {
-	"browser", "browser content", "browser page", "embedded browser", "web preview", "web view", "webview",
-}
-NAVIGATOR_CATEGORY_ORDER = (
-	"controls", "headings", "landmarks", "links", "buttons", "formFields", "tables",
-)
-_LANDMARK_ROLES = {
-	"banner", "complementary", "contentinfo", "form", "landmark", "main", "navigation", "region", "search",
-}
-_BUTTON_ROLES = {"button", "checkbutton", "menuitem", "togglebutton"}
-_FORM_FIELD_ROLES = {
-	"checkbox", "combobox", "edit", "editabletext", "listbox", "radiobutton", "slider", "spinbutton", "switch",
-}
-_TABLE_ROLES = {"grid", "table", "treegrid"}
-_SNAPSHOT_TEXT_ROLES = {
-	"blockquote", "caption", "cell", "document", "figure", "heading", "link", "list", "listitem", "paragraph",
-	"section", "statictext", "textframe",
-} | _BUTTON_ROLES | _FORM_FIELD_ROLES | _LANDMARK_ROLES | _TABLE_ROLES
-
-
-def normalizedText(value):
-	return " ".join(str(value or "").split())
-
-
-def isEmbeddedBrowserContainerText(*values):
-	"""Return whether accessible container text explicitly identifies a browser view."""
-	text = " ".join(normalizedText(value) for value in values if normalizedText(value))
-	return bool(_CONTAINER_PATTERN.search(text))
-
-
-def isEmbeddedBrowserContainerRole(roleName):
-	"""Exclude browser-launch controls while tolerating unknown Chromium container roles."""
-	role = normalizedText(roleName).casefold()
-	return role not in {
-		"button", "checkbutton", "combobox", "edit", "editabletext", "link", "menu", "menuitem",
-	}
-
-
-def isEmbeddedBrowserDocumentStructure(*roleNames):
-	"""Recognize a web document nested inside Claude's outer Chromium document."""
-	roles = tuple(normalizedText(role).casefold() for role in roleNames)
-	return sum(role == "document" for role in roles) >= 2
-
-
-def embeddedBrowserControlKind(name, roleName=""):
-	"""Classify conservatively named embedded-browser controls."""
-	text = normalizedText(name).casefold()
-	role = normalizedText(roleName).casefold()
-	if text in ("back", "go back", "previous page"):
-		return "back"
-	if text in ("forward", "go forward", "next page"):
-		return "forward"
-	if text in ("reload", "reload page", "refresh", "refresh page"):
-		return "reload"
-	if text in ("stop loading", "stop page loading"):
-		return "stop"
-	if text in (
-		"address", "address bar", "address and search bar", "search or enter address",
-		"search or type url", "url",
-	):
-		return "address"
-	if text in (
-		"open externally", "open in browser", "open in default browser",
-		"open in external browser", "open in system browser",
-	):
-		return "external"
-	if text in ("close browser", "close browser view", "close preview", "close web view"):
-		return "close"
-	if role == "document":
-		return "content"
-	return ""
-
-
-def embeddedBrowserTitle(name):
-	"""Return a bounded useful page title, excluding generic browser container names."""
-	title = normalizedText(name)
-	if not title or title.casefold() in _GENERIC_TITLES:
-		return ""
-	return title[:200]
-
-
-def embeddedBrowserProgress(*values):
-	"""Return ``(identity, percent, bucket)`` for browser loading progress."""
-	parts = tuple(normalizedText(value) for value in values if normalizedText(value))
-	text = " ".join(parts)
-	if not text:
-		return None
-	match = re.search(r"(?<!\d)(100|[0-9]{1,2})\s*(?:%|percent\b)", text, re.IGNORECASE)
-	lower = text.casefold()
-	hasLoadingState = re.search(r"\b(?:loading|opening page|navigating)\b", lower) is not None
-	directPercent = next(
-		(int(part) for part in parts if re.fullmatch(r"100|[0-9]{1,2}", part)),
-		None,
-	)
-	if not match and directPercent is None and not hasLoadingState:
-		return None
-	percent = int(match.group(1)) if match else directPercent
-	bucket = None if percent is None else (
-		100 if percent >= 100 else (0 if percent == 0 else max(10, (percent // 10) * 10))
-	)
-	identity = re.sub(r"(?<!\d)(?:100|[0-9]{1,2})\s*(?:%|percent\b)", "", lower)
-	if directPercent is not None:
-		identity = " ".join(part for part in identity.split() if part != str(directPercent))
-	identity = " ".join(identity.split()) or "embedded browser"
-	return identity[:160], percent, bucket
-
-
-def browserPageAddress(*values):
-	"""Return the first safe HTTP(S) address exposed by the browser."""
-	for value in values:
-		text = normalizedText(value)
-		for match in re.finditer(r"https?://[^\s<>\"']+", text, re.IGNORECASE):
-			candidate = match.group(0).rstrip(".,);]}")
-			try:
-				parsed = urlsplit(candidate)
-			except ValueError:
-				continue
-			if parsed.scheme.casefold() in ("http", "https") and parsed.hostname:
-				return candidate[:2048]
-	return ""
-
-
-def browserAddressDomain(address):
-	"""Return a non-sensitive host label suitable for page summaries."""
+def isDesktopShell(url):
+	"""Electron can wrap Claude's primary document inside a local index page."""
 	try:
-		return str(urlsplit(address).hostname or "")[:253]
+		location = urlsplit(url or "")
+		return location.scheme == "file" and not location.netloc and location.path.casefold().endswith("/index.html")
 	except ValueError:
-		return ""
-
-
-def browserNavigatorCategory(roleName, controlKind=""):
-	"""Classify a page object into one navigator list category."""
-	role = normalizedText(roleName).casefold()
-	kind = normalizedText(controlKind).casefold()
-	# "content" identifies the page document itself, not a browser chrome control.
-	if kind and kind != "content":
-		return "controls"
-	if role == "heading":
-		return "headings"
-	if role in _LANDMARK_ROLES:
-		return "landmarks"
-	if role == "link":
-		return "links"
-	if role in _BUTTON_ROLES:
-		return "buttons"
-	if role in _FORM_FIELD_ROLES:
-		return "formFields"
-	if role in _TABLE_ROLES:
-		return "tables"
-	return ""
-
-
-def browserNavigatorItemLabel(category, name, roleName="", value="", level=None, states=(), translate=lambda text: text):
-	"""Return a concise, bounded label for one navigator result."""
-	role = normalizedText(roleName).casefold()
-	label = normalizedText(name)
-	if not label:
-		fallbacks = {
-			"controls": translate("Unnamed browser control"),
-			"headings": translate("Unnamed heading"),
-			"landmarks": translate("Unnamed landmark"),
-			"links": translate("Unnamed link"),
-			"buttons": translate("Unnamed button"),
-			"formFields": translate("Unnamed form field"),
-			"tables": translate("Unnamed table"),
-		}
-		label = fallbacks.get(category, translate("Unnamed item"))
-	roleLabels = {
-		"controls": translate("browser control"),
-		"headings": translate("heading"),
-		"landmarks": translate("landmark"),
-		"links": translate("link"),
-		"buttons": translate("button"),
-		"formFields": translate("form field"),
-		"tables": translate("table"),
-	}
-	roleLabel = roleLabels.get(category, normalizedText(role) or translate("item"))
-	if category == "headings" and level not in (None, ""):
-		roleLabel = translate("heading level {level}").format(level=level)
-	stateLabels = {
-		"checked": translate("checked"), "collapsed": translate("collapsed"),
-		"expanded": translate("expanded"), "pressed": translate("pressed"),
-		"required": translate("required"), "selected": translate("selected"),
-		"unavailable": translate("unavailable"), "visited": translate("visited"),
-	}
-	stateText = [stateLabels[state] for state in sorted(set(states)) if state in stateLabels]
-	parts = [label, roleLabel]
-	cleanValue = normalizedText(value)
-	if cleanValue and cleanValue.casefold() not in label.casefold() and role in ("progressbar",):
-		parts.append(cleanValue[:100])
-	parts.extend(stateText)
-	return ", ".join(part for part in parts if part)[:320]
-
-
-def browserNavigatorSignature(category, roleName, name, occurrence=1):
-	"""Return a stable, text-only location key without retaining page content values."""
-	signature = "|".join((
-		normalizedText(category).casefold(), normalizedText(roleName).casefold(), normalizedText(name).casefold(),
-	))
-	try:
-		occurrence = max(1, int(occurrence))
-	except (TypeError, ValueError):
-		occurrence = 1
-	if occurrence > 1:
-		suffix = f"|{occurrence}"
-		return f"{signature[:600 - len(suffix)]}{suffix}"
-	return signature[:600]
-
-
-def browserNavigatorMatches(item, category="all", query=""):
-	"""Return whether a navigator item matches the selected category and search text."""
-	if category not in ("", "all") and item.get("category") != category:
 		return False
-	needle = normalizedText(query).casefold()
-	return not needle or needle in normalizedText(item.get("label", "")).casefold()
 
 
-def browserPageIdentity(title, address):
-	"""Return a bounded page key without query strings, fragments, or credentials."""
-	pageTitle = normalizedText(title).casefold()
-	address = normalizedText(address)
-	try:
-		if address:
-			parsed = urlsplit(address)
-			host = parsed.hostname or ""
-			port = parsed.port
-			addressKey = f"{host}{f':{port}' if port is not None else ''}{parsed.path or '/'}".casefold()
-		else:
-			addressKey = ""
-	except ValueError:
-		addressKey = ""
-	if not pageTitle and not addressKey:
-		return ""
-	return f"{pageTitle}|{addressKey}"[:700]
+def embeddedDocument(obj, documentUrl, ancestors=None):
+	"""Return the innermost document only when it is nested inside another one."""
+	document = None
+	current = obj
+	parents = reversed(ancestors) if ancestors is not None else None
+	for _ in range(40):
+		if current is None:
+			break
+		role = getattr(current, "role", None)
+		if str(getattr(role, "name", role)).casefold() == "document":
+			if document is not None:
+				return None if current is document or isDesktopShell(documentUrl(current)) else document
+			document = current
+		current = next(parents, None) if parents is not None else getattr(current, "parent", None)
+	return None
 
 
-def browserPageSummary(title, address, items, loadingPercent=None, truncated=False, translate=lambda text: text):
-	"""Summarize page structure without exposing a full address or page text."""
-	counts = Counter(item.get("category", "") for item in items)
-	pageTitle = normalizedText(title) or translate("Untitled page")
-	domain = browserAddressDomain(address) or translate("address unavailable")
-	parts = [
-		translate("Browser page: {title}").format(title=pageTitle),
-		translate("Domain: {domain}").format(domain=domain),
-		translate("{count} browser controls").format(count=counts["controls"]),
-		translate("{count} headings").format(count=counts["headings"]),
-		translate("{count} landmarks").format(count=counts["landmarks"]),
-		translate("{count} links").format(count=counts["links"]),
-		translate("{count} buttons").format(count=counts["buttons"]),
-		translate("{count} form fields").format(count=counts["formFields"]),
-		translate("{count} tables").format(count=counts["tables"]),
-	]
-	if loadingPercent is not None:
-		parts.append(
-			translate("loaded") if loadingPercent >= 100
-			else translate("loading, {percent} percent").format(percent=loadingPercent)
-		)
-	if truncated:
-		parts.append(translate("scan limit reached"))
-	return ". ".join(parts) + "."
+def browserObjectId(obj):
+	"""Use the provider's stable key. Never key a page by its title or URL."""
+	handle = getattr(obj, "windowHandle", None)
+	if not handle:
+		return None
+	unique = getattr(obj, "IA2UniqueID", None)
+	if unique:
+		return handle, "IA2", unique
+	element = getattr(obj, "UIAElement", None)
+	if element is not None:
+		runtime = element.GetRuntimeId()
+		if runtime:
+			return handle, "UIA", tuple(runtime)
+	return None
 
 
-def browserSnapshotLine(roleName, name, value="", level=None, translate=lambda text: text):
-	"""Return one useful accessible-text snapshot line, or an empty string."""
-	role = normalizedText(roleName).casefold()
-	name = normalizedText(name)
-	if role not in _SNAPSHOT_TEXT_ROLES or not name or name.casefold() in _GENERIC_TITLES:
-		return ""
-	category = browserNavigatorCategory(role)
-	if category:
-		return browserNavigatorItemLabel(category, name, role, level=level, translate=translate)
-	return name[:500]
+def progressPercent(value):
+	"""Accept only a numeric progress-bar value, with or without a percent sign."""
+	match = re.fullmatch(r"(100|[0-9]{1,2})\s*%?", str(value if value is not None else "").strip())
+	return int(match[1]) if match else None
 
 
-def browserSnapshotText(title, address, lines, truncated=False, translate=lambda text: text):
-	"""Build an in-memory readable snapshot from already exposed accessibility text."""
-	pageTitle = normalizedText(title) or translate("Untitled page")
-	domain = browserAddressDomain(address) or translate("address unavailable")
-	uniqueLines = []
-	previous = ""
-	for line in lines:
-		line = normalizedText(line)
-		if not line or line == previous:
-			continue
-		uniqueLines.append(line)
-		previous = line
-	parts = [
-		translate("Page: {title}").format(title=pageTitle),
-		translate("Domain: {domain}").format(domain=domain),
-		"",
-	]
-	parts.extend(uniqueLines or [translate("No readable page text was exposed by Claude.")])
-	if truncated:
-		parts.extend(("", translate("The snapshot ended at the safe scan limit.")))
-	return "\n".join(parts)
+class BrowserLoad:
+	"""One load per focused page. Only the matching native event can finish it."""
+
+	def __init__(self):
+		self.reset()
+
+	def reset(self, page=None):
+		self.page = page
+		self.loading = False
+		self.busySeen = False
+		self.bar = None
+		self.percent = None
+
+	def observe(self, page, busy, bar=None, percent=None):
+		if page is None or page != self.page:
+			return None
+		if bar is not None:
+			if percent is None or self.bar is not None and self.bar != bar:
+				return None
+			if percent == 100 and self.bar is None and not busy:
+				# A completed bar may belong to a page that loaded before focus.
+				return None
+			self.bar = bar
+			self.percent = percent
+		if busy or bar is not None and percent < 100:
+			self.busySeen |= busy
+			if not self.loading:
+				self.loading = True
+				return "start"
+		elif self.loading and (self.busySeen or percent == 100):
+			self.reset(page)
+			return "complete"
+		return None

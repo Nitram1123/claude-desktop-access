@@ -1,6 +1,5 @@
 """Provide accessible feedback and navigation for the Claude desktop app."""
 
-import os
 import json
 import re
 import time
@@ -25,24 +24,49 @@ from controlTypes import Role, State
 from gui import guiHelper
 from gui.settingsDialogs import NVDASettingsDialog, SettingsPanel
 from logHandler import log
-from scriptHandler import script
 
-from .browserAccess import (
-	browserAddressDomain, browserNavigatorCategory, browserNavigatorItemLabel,
-	browserNavigatorSignature, browserPageAddress, browserPageIdentity, browserPageSummary,
-	browserSnapshotLine, browserSnapshotText, embeddedBrowserControlKind,
-	embeddedBrowserProgress, embeddedBrowserTitle, isEmbeddedBrowserContainerRole,
-	isEmbeddedBrowserContainerText, isEmbeddedBrowserDocumentStructure,
-)
-from .browserNavigatorDialog import BrowserNavigatorDialog
+from .activity import activityFields
+from .browserAccess import BrowserLoad, browserObjectId, embeddedDocument, progressPercent
 from .chatHistoryDialog import ChatHistoryDialog
-from .core import AnnouncementHistory, CATEGORY_SETTING, announcementPriority, backgroundActivityName, brailleStatusMessage, brailleTypingGestureCommitsText, bufferInspectionDue, categoryOutputActions, changelogForDisplay, chatActionMatches, chatHistorySnapshotDecision, chatMessagesFromTokens, chatTitleMatches, coalescedPollDelay, completedTextDelta, confirmedUserMessageSubmission, conversationModeFromDocumentNames, conversationModeFromSwitchLabel, conversationWindowShouldDetach, currentActivitySummary, duplicateChannelActions, elapsedSeconds, firstStatusLabel, focusStateTransition, formatCommandSpeech, formatCustomAnnouncement, formatElapsedDuration, intermediateCompletionCategory, isBrailleTypingGestureIdentifier, isChatHistoryConversationBoundary, isChatHistoryInterfaceText, isCodePromptLabel, isKnownNonStatusButton, isPermissionDecisionLabel, isPermissionPromptText, isPromptSubmissionGestureIdentifier, isResponseCompletionMarkerText, isStopControlLabel, isTaskCompletionLabel, looksLikeBlankCodeConversation, mergeSupportedAppNames, modeSpecificRecentChatTitles, nextBusyState, outputActions, pendingChatTitle, pluginInstallProgress, pluginProgressBusyTransition, pollDelay, previewSelection, promptControlKind, promptSubmissionGestureShouldStart, promptSubmissionTransition, redactSensitive, repairConfigurationValues, responseCompletionScanMarker, responseCompletionTransition, shouldFinalizeResponseCompletion, shouldLogDiagnosticSnapshot, shouldPlayContinuousWorkingClick, shouldPreserveBrailleComposition, shouldReplaceScheduledPoll, shouldSuppressNativeConversationUpdate, shouldSuppressRoutineBraille, shouldSuppressSemanticDuplicate, soundKey, statusDetails, statusMessage, stopControlTransition, supersedesResponseCompletionCandidate, usageLimitNotice, userMessageNumber, userMessageSubmissionTransition, viewerTitleMatches
-from .core import voiceControlKind
-from .claudeAdapter import codeBufferMessages, modeDisplayName, speakerFromLabel, modeFromTab, promptLabel, conversationDocumentMode, messageTokens, nativeArticleMessages, nativeMode, isCodeDocument, isNativeComposer
-from .messageReview import MessageReview
-from .claudeAdapter import codeDocumentUrl, codeMessageLoadTarget, nativeClasses
+from .claudeAdapter import (
+	composerControls, conversationDocumentMode,
+	isCodeDocument,
+	isNativeComposer, codeBufferMessages, codeMessageLoadTarget, messageTokens, modeDisplayName, modeFromTab,
+	nativeArticleMessages, nativeClasses, nativeComposer,
+	nativeDocumentMode, nativeDocumentUrl, nativeMode, codeDocumentUrl, promptLabel,
+	sessionRouteMode,
+)
 from .claudeNavigator import ClaudeNavigator, NavigationScan
+from .controls import Target, View, voiceControl
+from .conversationSnapshot import (
+	bufferReady, BufferUnavailable, invalidateSnapshot, prepareBuffer, snapshotFields,
+)
+from .core import (
+	AnnouncementHistory, backgroundActivityName, categoryOutputActions, currentActivitySummary,
+	duplicateChannelActions, elapsedSeconds, formatCommandSpeech, shouldPlayContinuousWorkingClick,
+	shouldSuppressSemanticDuplicate,
+	announcementPriority, brailleStatusMessage, brailleTypingGestureCommitsText, bufferInspectionDue,
+	CATEGORY_SETTING, changelogForDisplay, chatHistorySnapshotDecision, chatMessagesFromTokens,
+	coalescedPollDelay, completedTextDelta, confirmedUserMessageSubmission,
+	conversationModeFromSwitchLabel, conversationWindowShouldDetach, firstStatusLabel,
+	focusStateTransition, formatCustomAnnouncement, formatElapsedDuration,
+	intermediateCompletionCategory, isBrailleTypingGestureIdentifier, isKnownNonStatusButton,
+	isPermissionDecisionLabel, isPermissionPromptText, isPromptSubmissionGestureIdentifier,
+	isResponseCompletionMarkerText, isStopControlLabel, isTaskCompletionLabel, mergeSupportedAppNames,
+	nextBusyState, outputActions, pendingChatTitle, pluginInstallProgress, pluginProgressBusyTransition,
+	pollDelay, previewSelection, promptControlKind, promptSubmissionGestureShouldStart,
+	promptSubmissionTransition, redactSensitive, repairConfigurationValues, responseCompletionScanMarker,
+	responseCompletionTransition, shouldFinalizeResponseCompletion, shouldLogDiagnosticSnapshot,
+	shouldPreserveBrailleComposition, shouldReplaceScheduledPoll, shouldSuppressNativeConversationUpdate,
+	shouldSuppressRoutineBraille, soundKey, statusDetails, statusMessage, stopControlTransition,
+	supersedesResponseCompletionCandidate, usageLimitNotice, userMessageNumber,
+	userMessageSubmissionTransition, viewerTitleMatches,
+)
+from .legacyHistory import LegacyHistoryScan, rowAction
+from .messageReview import MessageReview
+from .sessionActions import freshObject, liveSessionDocument, usable
 from .soundOutput import playProgressSound as _playProgressSound, safeBeep as _safeBeep
+from .windowContext import foregroundWindowFor
 
 addonHandler.initTranslation()
 
@@ -84,15 +108,14 @@ PREVIEW_ITEMS = (
 	("backgroundPulse1", "announcementPulse1", _("Background progress one"), _("Command still running, 5 seconds")),
 	("backgroundPulse2", "announcementPulse2", _("Background progress two"), _("Command still running, 10 seconds")),
 	("completion", "announcementCompletion", _("Completion"), _("Command finished")),
-	("completion", "announcementFailure", _("Failure"), _("Command failed")),
+	("failure", "announcementFailure", _("Failure"), _("Command failed")),
 	("attention", "announcementAttention", _("Permission required"), _("Permission required")),
 	("other", "announcementOther", _("Other progress"), _("Waiting")),
 	("monitoringActive", "announcementMonitoringActive", _("Monitoring active"), _("Activity monitoring active")),
 	("monitoringInactive", "announcementMonitoringInactive", _("Monitoring inactive"), _("Activity monitoring inactive")),
 	("submission", "announcementSubmission", _("Prompt submitted"), _("Prompt submitted")),
 )
-ANNOUNCEMENT_CONFIG_BY_ACTION = {item[0]: item[1] for item in PREVIEW_ITEMS if item[0] != "completion"}
-ANNOUNCEMENT_CONFIG_BY_ACTION.update({"completion": "announcementCompletion", "failure": "announcementFailure"})
+ANNOUNCEMENT_CONFIG_BY_ACTION = {item[0]: item[1] for item in PREVIEW_ITEMS}
 RESPONSE_COMPLETION_SETTLE_SECONDS = 5.0
 PROMPT_TYPING_QUIET_SECONDS = 1.25
 CONVERSATION_NAVIGATION_QUIET_SECONDS = 3.0
@@ -104,45 +127,10 @@ CHAT_HISTORY_EXPANSION_DELAY_MILLISECONDS = 700
 CHAT_HISTORY_EXPANSION_RETRY_MILLISECONDS = 300
 CHAT_HISTORY_EXPANSION_MAX_PAGES = 20
 CHAT_HISTORY_EXPANSION_MAX_STALE_SCANS = 30
-BUFFER_TAIL_SCAN_CHARACTERS = 8192
-MODE_CONTROL_RETRY_SECONDS = 5.0
 PROMPT_INSPECTION_DELAY_MS = 250
 BRAILLE_CARET_GRACE_SECONDS = 1.0
-BROWSER_LOAD_SETTLE_MILLISECONDS = 1500
-BROWSER_BUSY_FALLBACK_MILLISECONDS = 30000
-BROWSER_SCAN_SLICE_OBJECTS = 20
-BROWSER_SCAN_SLICE_SECONDS = 0.008
-BROWSER_SCAN_YIELD_MILLISECONDS = 15
-BROWSER_SCAN_MAX_OBJECTS = 900
-BROWSER_SCAN_MAX_ITEMS = 500
-BROWSER_SNAPSHOT_MAX_LINES = 700
-VOICE_CONTROL_SEARCH_LABELS = (
-	("stop", "Stop voice chat"),
-	("stop", "End voice chat"),
-	("stop", "Leave voice mode"),
-	("stop", "Exit voice mode"),
-	("start", "Start voice chat"),
-	("start", "Start voice mode"),
-	("unmute", "Unmute microphone"),
-	("unmute", "Unmute mic"),
-	("mute", "Mute microphone"),
-	("mute", "Mute mic"),
-)
 VOICE_CONTROL_CONFIRMATION_DELAY_MS = 500
 VOICE_CONTROL_CONFIRMATION_ATTEMPTS = 2
-APP_SCOPED_SCRIPT_NAMES = (
-	"readMostRecentChatMessage", "readSecondMostRecentChatMessage",
-	"readThirdMostRecentChatMessage", "readFourthMostRecentChatMessage",
-	"readFifthMostRecentChatMessage", "readSixthMostRecentChatMessage",
-	"readSeventhMostRecentChatMessage", "readEighthMostRecentChatMessage",
-	"readNinthMostRecentChatMessage", "readTenthMostRecentChatMessage",
-	"toggleVoiceMode", "toggleMicrophoneMute", "toggleConversationMode",
-)
-APP_SCOPED_DEFAULT_GESTURES = (
-	"kb:control+1", "kb:control+2", "kb:control+3", "kb:control+4", "kb:control+5",
-	"kb:control+6", "kb:control+7", "kb:control+8", "kb:control+9", "kb:control+0",
-	"kb:NVDA+alt+v", "kb:NVDA+alt+m", "kb:NVDA+`",
-)
 _lastConfigurationRepairs = ()
 _activePluginInstance = None
 config.conf.spec[CONFIG_SECTION] = {
@@ -271,11 +259,6 @@ def _repairConfiguration():
 		log.warning("Claude Desktop Access repaired configuration fields: %s", ", ".join(repaired))
 	_lastConfigurationRepairs = repaired
 	return tuple(repaired)
-
-
-def _migrateApplicationGestureMappings():
-	"""A new add-on must never migrate another product's gesture assignments."""
-	return False
 
 
 def _customizeAnnouncement(message, action, activity="", seconds=0, values=None):
@@ -904,6 +887,13 @@ def _isClaudeObject(obj):
 		return False
 
 
+def _focusedWindow():
+	focus = api.getFocusObject()
+	if not _isClaudeObject(focus) or focus.appModule.appName.casefold() != "claude":
+		return None
+	return foregroundWindowFor(focus)
+
+
 def _conversationModeForObject(obj):
 	if not _isClaudeObject(obj):
 		return ""
@@ -912,8 +902,9 @@ def _conversationModeForObject(obj):
 		if current is None:
 			break
 		if _roleName(current) == "document":
-			if isCodeDocument(current):
-				return "" if documents else "code"
+			mode = nativeDocumentMode(current)
+			if mode:
+				return "" if documents else mode
 			documents.append(current)
 		current = getattr(current, "parent", None)
 	if len(documents) != 1:
@@ -952,52 +943,14 @@ def _isDefunctObject(obj):
 
 
 def _isEmbeddedBrowserObject(obj):
-	"""Recognize an explicit browser container or a web document nested in Claude."""
+	"""Use the document hierarchy, independent of titles and translated controls."""
 	if not _isClaudeObject(obj):
 		return False
-	cached = getattr(obj, "_codeEmbeddedBrowserDetected", None)
-	if cached is not None:
-		return bool(cached)
-	# The primary prompt and its known toolbar controls are never embedded-browser
-	# content. Reject them before any Chromium ancestor access; these objects are
-	# recreated frequently while typing and a negative ancestry walk blocks NVDA's
-	# main thread and delays queued Braille input.
-	if _isCodePromptObject(obj) or promptControlKind(getattr(obj, "name", "")):
-		try:
-			obj._codeEmbeddedBrowserDetected = False
-		except Exception:
-			pass
-		return False
-	current = obj
-	ancestorRoles = []
-	for _ in range(18):
-		if current is None:
-			break
-		try:
-			roleName = _roleName(current)
-			ancestorRoles.append(roleName)
-			if isEmbeddedBrowserContainerText(
-				getattr(current, "name", ""), getattr(current, "description", ""),
-			) and isEmbeddedBrowserContainerRole(roleName):
-				try:
-					obj._codeEmbeddedBrowserDetected = True
-				except Exception:
-					pass
-				return True
-			if isEmbeddedBrowserDocumentStructure(*ancestorRoles):
-				try:
-					obj._codeEmbeddedBrowserDetected = True
-				except Exception:
-					pass
-				return True
-			current = getattr(current, "parent", None)
-		except Exception:
-			return False
 	try:
-		obj._codeEmbeddedBrowserDetected = False
+		ancestors = api.getFocusAncestors() if obj is api.getFocusObject() else None
+		return embeddedDocument(obj, nativeDocumentUrl, ancestors) is not None
 	except Exception:
-		pass
-	return False
+		return False
 
 
 class CodePromptControlOverlay:
@@ -1058,50 +1011,43 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		super().__init__()
 		_activePluginInstance = self
 		_repairConfiguration()
-		migratedGestures = _migrateApplicationGestureMappings()
-		if migratedGestures:
-			log.info("Claude Desktop Access migrated %d application gesture mappings", migratedGestures)
 		self._lastMessage = ""
 		self._lastMessageAt = 0.0
 		self._lastSpeechMessage = ""
 		self._lastSpeechMessageAt = 0.0
 		self._lastBrailleMessage = ""
 		self._lastBrailleMessageAt = 0.0
-		self._lastLabel = ""
 		self._latestMessage = ""
 		self._latestFullMessage = ""
+		self._lastHeartbeatAt = 0.0
+		self._backgroundPulseCount = 0
+		self._speechHistory = AnnouncementHistory(20)
+		self._brailleHistory = AnnouncementHistory(20)
+		self._history = self._speechHistory
+		self._busyStartedAt = 0.0
+		self._lastProgressSoundAt = 0.0
+		self._continuousClicksStartAt = 0.0
+		self._lastLabel = ""
 		self._haveBaseline = False
 		self._buffer = None
+		self._activitySession = None
 		self._conversationWindowHandle = 0
 		self._conversationWindowUnavailableAt = 0.0
 		self._conversationMode = ""
 		self._conversationModeObserved = False
 		self._conversationModeChangedAt = 0.0
-		self._lastConversationModeProbeAt = 0.0
-		self._conversationModeProbeGeneration = 0
-		self._conversationModeProbePendingGeneration = 0
-		self._conversationModeProbeActivationGeneration = 0
-		self._conversationModeObservedAt = 0.0
 		self._monitoringAnnounced = False
 		self._lastNoStatusLogAt = 0.0
 		self._active = False
-		self._lastHeartbeatAt = 0.0
 		self._busy = False
-		self._backgroundPulseCount = 0
 		self._commentaryOffsets = {}
 		self._paused = False
-		self._speechHistory = AnnouncementHistory(20)
-		self._brailleHistory = AnnouncementHistory(20)
-		self._history = self._speechHistory
-		self._busyStartedAt = 0.0
 		self._activeCategory = "other"
-		self._lastProgressSoundAt = 0.0
 		self._appFocusState = None
 		self._promptHadText = None
 		self._latestUserMessageNumber = None
 		self._pendingUserMessageIncrease = False
 		self._stopControlVisible = False
-		self._continuousClicksStartAt = 0.0
 		self._lastStateReason = "startup"
 		self._lastSubmissionSignal = "none"
 		self._documentSwitchCount = 0
@@ -1141,8 +1087,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._pendingChatHistoryExpansion = None
 		self._chatActionRetryTimer = None
 		self._pendingDirectChatAction = None
-		self._unarchiveFocusTimer = None
-		self._unarchiveFocusAttempts = 0
 		self._popupFocusTimer = None
 		self._pendingPopupDialog = None
 		self._lastFocusedPopupDialog = None
@@ -1151,32 +1095,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._pluginProgressBuckets = {}
 		self._pluginProgressOwnedBusy = set()
 		self._embeddedBrowserFocused = False
-		self._lastEmbeddedBrowserObject = None
-		self._embeddedBrowserBuffer = None
-		self._embeddedBrowserPageTitle = ""
-		self._embeddedBrowserAddress = ""
-		self._embeddedBrowserLoadingPercent = None
-		self._embeddedBrowserLoading = False
-		self._embeddedBrowserBusySeen = False
-		self._embeddedBrowserLoadIdentity = ""
-		self._embeddedBrowserCompletedIdentity = ""
-		self._embeddedBrowserLoadGeneration = 0
-		self._embeddedBrowserLoadTimer = None
-		self._lastEmbeddedBrowserTitle = ""
-		self._lastEmbeddedBrowserNotice = ""
-		self._lastEmbeddedBrowserNoticeAt = 0.0
-		self._embeddedBrowserProgressBuckets = {}
-		self._browserNavigatorDialog = None
-		self._browserNavigatorResult = None
-		self._browserScanTimer = None
-		self._browserScanState = None
-		self._browserScanPurpose = ""
-		self._browserActionTimer = None
-		self._pendingBrowserAction = None
-		self._browserSavedLocations = {}
-		self._browserScanCount = 0
-		self._browserScanLimitCount = 0
-		self._lastBrowserScanObjects = 0
+		self._browserLoad = BrowserLoad()
 		self._pendingOpenedChatTitle = ""
 		self._pendingOpenedChatAt = 0.0
 		self._chatHistoryCaches = {"claude": (), "code": (), "cowork": ()}
@@ -1184,16 +1103,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._pendingChatHistorySnapshots = {"claude": None, "code": None, "cowork": None}
 		self._pendingChatHistorySnapshotAt = {"claude": 0.0, "code": 0.0, "cowork": 0.0}
 		self._chatHistoryMoreAvailable = {"claude": False, "code": False, "cowork": False}
-		self._recentHistoryShowMoreOrdinals = {"claude": 0, "code": 0, "cowork": 0}
+		self._recentHistoryMoreEntries = dict.fromkeys(self._chatHistoryCaches)
 		self._unifiedRecentCounts = {"claude": 0, "code": 0, "cowork": 0}
 		self._chatHistoryScanGenerations = {"claude": 0, "code": 0, "cowork": 0}
-		self._activeCodeTitlesCache = ()
-		self._activeCodeTitlesSourceSignature = None
-		self._recentClassificationSummaries = {"claude": None, "code": None, "cowork": None}
 		self._archivedChatHistoryCaches = {"claude": (), "code": (), "cowork": ()}
 		self._archivedChatHistoryLoaded = {"claude": False, "code": False, "cowork": False}
-		self._archivedChatIds = {"claude": {}, "code": {}, "cowork": {}}
-		self._chatHistoryDialogMode = ""
+		self._chatHistoryDialogContext = None
 		self._voiceControlConfirmationTimer = None
 		self._pendingVoiceControlConfirmation = None
 		self._whatsNewTimer = None
@@ -1214,18 +1129,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._claudeNavigationDialog = None
 		self._timer = wx.CallLater(100, self._poll)
 		self._nextPollAt = time.monotonic() + 0.1
-		self._whatsNewTimer = wx.CallLater(1500, self._showWhatsNewIfNeeded)
+		self._whatsNewPending = _settings()["lastShownVersion"] != ADDON_VERSION
 
 	def terminate(self):
 		self._cancelMessageReview()
+		invalidateSnapshot(self)
 		global _activePluginInstance
 		if self._claudeNavigationScan:
 			self._claudeNavigationScan.cancel()
 		if self._claudeNavigationDialog:
 			self._claudeNavigationDialog.Close()
-		self._conversationModeProbeGeneration += 1
-		self._conversationModeProbePendingGeneration = 0
-		self._conversationModeProbeActivationGeneration = 0
 		if self._inputGestureObserverRegistered:
 			try:
 				inputCore.decide_executeGesture.unregister(self._observeInputGesture)
@@ -1243,26 +1156,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._promptInspectionTimer.Stop()
 			self._promptInspectionTimer = None
 		self._pendingPromptObject = None
-		if self._embeddedBrowserLoadTimer:
-			self._embeddedBrowserLoadTimer.Stop()
-			self._embeddedBrowserLoadTimer = None
 		if self._chatHistoryDialog:
 			self._chatHistoryDialog.Destroy()
 			self._chatHistoryDialog = None
 			gui.mainFrame.postPopup()
-		if self._browserNavigatorDialog:
-			self._browserNavigatorDialog.Destroy()
-			self._browserNavigatorDialog = None
-			gui.mainFrame.postPopup()
-		if self._browserScanTimer:
-			self._browserScanTimer.Stop()
-			self._browserScanTimer = None
-		self._browserScanState = None
-		self._browserScanPurpose = ""
-		if self._browserActionTimer:
-			self._browserActionTimer.Stop()
-			self._browserActionTimer = None
-		self._pendingBrowserAction = None
 		if self._chatHistoryActionTimer:
 			self._chatHistoryActionTimer.Stop()
 			self._chatHistoryActionTimer = None
@@ -1271,9 +1168,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._chatActionRetryTimer.Stop()
 			self._chatActionRetryTimer = None
 		self._pendingDirectChatAction = None
-		if self._unarchiveFocusTimer:
-			self._unarchiveFocusTimer.Stop()
-			self._unarchiveFocusTimer = None
 		if self._popupFocusTimer:
 			self._popupFocusTimer.Stop()
 			self._popupFocusTimer = None
@@ -1282,8 +1176,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._lastFocusedPopupDialog = None
 		self._pluginProgressBuckets.clear()
 		self._pluginProgressOwnedBusy.clear()
-		self._embeddedBrowserProgressBuckets.clear()
-		self._browserSavedLocations.clear()
+		self._resetEmbeddedBrowserProgress()
 		self._pendingChatHistoryAction = None
 		try:
 			NVDASettingsDialog.categoryClasses.remove(ClaudeDesktopAccessSettingsPanel)
@@ -1310,6 +1203,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	def _showWhatsNewIfNeeded(self):
 		self._whatsNewTimer = None
+		if _activePluginInstance is not self or not _focusedWindow():
+			return
+		self._whatsNewPending = False
 		conf = _settings()
 		if conf["lastShownVersion"] == ADDON_VERSION:
 			return
@@ -1324,7 +1220,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			log.debugWarning("Unable to save the last displayed add-on version", exc_info=True)
 
 	def _resetTaskState(self, reason):
+		invalidateSnapshot(self)
+		self._active = False
 		self._setBusy(False, reason)
+		self._pluginProgressOwnedBusy.clear()
+		self._pluginProgressBuckets.clear()
+		self._lastPromptObject = None
+		self._promptSubmissionGestureQueued = False
+		self._lastBrailleTextInjectionAt = 0.0
+		self._lastSubmissionSignal = "none"
+		self._lastBufferInspectionAt = 0.0
+		self._resetEmbeddedBrowserProgress()
 		self._lastLabel = ""
 		self._haveBaseline = False
 		self._commentaryOffsets.clear()
@@ -1341,7 +1247,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._latestUserMessageNumber = None
 		self._pendingUserMessageIncrease = False
 		self._stopControlVisible = False
-		self._continuousClicksStartAt = 0.0
 		self._lastUnknownButtons = ()
 		self._lastUnknownButtonsAt = 0.0
 		self._latestResponseMarker = None
@@ -1361,6 +1266,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._lastBrailleMessageAt = 0.0
 		self._activeCategory = "other"
 		self._backgroundPulseCount = 0
+
 
 	def _recordHistory(self, speechMessage, brailleMessage=None):
 		brailleText = str(brailleMessage if brailleMessage is not None else speechMessage or "").strip()
@@ -1525,103 +1431,125 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			if current is not None and id(current) not in seen:
 				yield current
 
-	def _queueConversationModeProbe(self, reason, openSelector=False):
-		"""Claude uses native tabs; do not poll a ChatGPT-specific UIA selector."""
-		return False
 
-	def _completeConversationModeProbe(
-		self, generation, windowHandle, mode, reason,
-		selectorRequested=False, selectorOpened=False,
-	):
-		"""Apply an asynchronous mode result only to the conversation that requested it."""
-		global _activePluginInstance
-		if generation != self._conversationModeProbePendingGeneration:
-			return
-		self._conversationModeProbePendingGeneration = 0
-		if getattr(self, "_conversationModeProbeActivationGeneration", 0) == generation:
-			self._conversationModeProbeActivationGeneration = 0
-		if _activePluginInstance is not self or windowHandle != self._conversationWindowHandle:
-			return
-		if selectorRequested:
-			if not mode:
-				self._announceConversationModeNotice(
-					_("The Claude Chat, Cowork and Code mode switch is not available in this view"),
-				)
-				log.debugWarning("Claude Desktop Access could not find the mode-switch control")
-				return
-			if not selectorOpened:
-				self._announceConversationModeNotice(
-					_("The Claude Chat, Cowork and Code mode menu could not be opened"),
-				)
-				log.debugWarning("Claude Desktop Access could not expand the mode-switch control")
-				return
-			self._setConversationMode(mode, reason, authoritative=True)
-			modeName = _("Code") if mode == "code" else _("Claude")
-			self._announceConversationModeNotice(
-				_("{mode} mode. Mode selector open. Use Up or Down Arrow and Enter to choose a mode.").format(
-					mode=modeName,
-				),
-			)
-			return
-		if not mode:
-			log.debug("Claude Desktop Access mode-switch control was not available during verification")
-			return
-		if self._setConversationMode(mode, reason, authoritative=True):
-			self._schedulePoll(delay=50, requestInspection=True)
+	def _nativeSessionRoot(self, focus):
+		"""Resolve a live document even in focus mode or on Claude's toolbar."""
+		try:
+			window = winUser.getAncestor(focus.windowHandle, winUser.GA_ROOTOWNER)
+		except Exception:
+			return None
+		try:
+			self._rememberBuffer(focus)
+		except Exception:
+			pass
+		candidates = []
+		try:
+			candidates.extend(self._bufferCandidates(focus))
+		except Exception:
+			# Preserve already yielded documents when a later ancestor disappears.
+			pass
+		candidates.append(getattr(getattr(self, "_buffer", None), "rootNVDAObject", None))
+		for candidate in candidates:
+			try:
+				if _roleName(candidate) != "document":
+					candidate = getattr(getattr(candidate, "treeInterceptor", None), "rootNVDAObject", None)
+				if candidate is None or not _isClaudeObject(candidate) or winUser.getAncestor(candidate.windowHandle, winUser.GA_ROOTOWNER) != window:
+					continue
+				root = freshObject(candidate)
+				if liveSessionDocument(root)[0]:
+					return root
+			except Exception:
+				continue
+		return None
 
-	def _announceConversationModeNotice(self, message):
-		"""Send a mode-switch result through the add-on's enabled output channels."""
-		self._latestMessage = self._latestFullMessage = message
-		self._speakOnce(
-			message, "other", "other", brailleMessage=message, protectBrailleReading=False,
-		)
+	def _controlView(self):
+		window = _focusedWindow()
+		focus = api.getFocusObject()
+		if not window or _isEmbeddedBrowserObject(focus) or self._popupDialogFromObject(focus):
+			return None
+		root = self._nativeSessionRoot(focus)
+		try:
+			route = liveSessionDocument(root)[0]
+			return View(window, root, route) if route else None
+		except Exception:
+			return None
 
 	def _openClaudeNavigator(self):
-		focus = api.getFocusObject()
-		if not _isClaudeObject(focus):
-			ui.message(_("Move to Claude before opening navigation"))
-			return
-		buffer = self._rememberBuffer(focus)
-		root = getattr(buffer, "rootNVDAObject", None)
-		if root is None:
-			ui.message(_("Claude has not exposed a conversation document. Try browse mode, then try again."))
+		view = self._controlView()
+		if not view:
+			if _focusedWindow():
+				ui.message(_("Claude's interface is not ready. Wait for it to finish loading, then try again."))
 			return
 		if self._claudeNavigationScan:
 			self._claudeNavigationScan.cancel()
-		window = self._conversationWindowHandle
+		if self._claudeNavigationDialog:
+			self._claudeNavigationDialog.Close()
+
 		def valid():
-			return _activePluginInstance is self and _isClaudeObject(api.getFocusObject()) and buffer is self._buffer and window == self._conversationWindowHandle
-		def completed(items, truncated):
-			self._claudeNavigationScan = None
+			return _activePluginInstance is self and _focusedWindow() == view.window
+
+		def closed():
+			self._claudeNavigationDialog = None
+			gui.mainFrame.postPopup()
+
+		def action(target, kind):
 			if not valid():
+				return
+			try:
+				if not view.matches(_focusedWindow()) or self._popupDialogFromObject(api.getFocusObject()):
+					ui.message(_("The Claude view changed. Reopen navigation."))
+					return
+				editor = self._findClaudePromptObject() if target.kind == "Composer" else None
+				obj = target.resolve(view.root, editor)
+				if not obj or not _isClaudeObject(obj) or not view.matches(_focusedWindow()):
+					ui.message(_("The Claude view changed. Reopen navigation."))
+					return
+				obj.setFocus()
+				if kind == "activate":
+					obj = target.resolve(view.root, editor)
+					if obj and view.matches(_focusedWindow()):
+						obj.doAction()
+				elif valid():
+					api.setNavigatorObject(obj)
+			except Exception:
+				if valid():
+					ui.message(_("This Claude control could not be reached. Try native Tab navigation."))
+
+		def completed(found, truncated):
+			self._claudeNavigationScan = None
+			if not valid() or not view.matches(_focusedWindow()):
+				return
+			labels = {"Mode": _("Mode"), "Attachment": _("Attachment"), "Artifact": _("Artifact"),
+				"Navigation": _("Navigation"), "Composer": _("Composer")}
+			items = []
+			def add(kind, obj):
+				name = obj.name or ""
+				target = Target(obj, kind, name, _roleName(obj))
+				items.append((labels.get(kind, kind) + ": " + name, target))
+			try:
+				for kind, obj in found:
+					add(kind, obj)
+				for obj in composerControls(view.root, self._findClaudePromptObject()):
+					if not any(obj == target.obj for _, target in items):
+						add("Composer", obj)
+			except Exception:
+				truncated = True
+			if not view.matches(_focusedWindow()):
 				return
 			if not items:
 				ui.message(_("No recognized Claude navigation controls were exposed. Use native Tab navigation and include this result in beta feedback."))
 				return
-			def closed():
-				self._claudeNavigationDialog = None
-				gui.mainFrame.postPopup()
-			def action(obj, kind):
-				if not valid() or not _isClaudeObject(obj) or _isDefunctObject(obj):
-					ui.message(_("The Claude view changed. Reopen navigation."))
-					return
-				try:
-					obj.setFocus()
-					if kind == "activate":
-						obj.doAction()
-					else:
-						api.setNavigatorObject(obj)
-				except Exception:
-					ui.message(_("This Claude control could not be reached. Try native Tab navigation."))
 			gui.mainFrame.prePopup()
 			try:
 				self._claudeNavigationDialog = ClaudeNavigator(items, action, closed, truncated)
 				self._claudeNavigationDialog.Show()
 			except Exception:
+				self._claudeNavigationDialog = None
 				gui.mainFrame.postPopup()
 				raise
+
 		ui.message(_("Scanning Claude navigation"))
-		self._claudeNavigationScan = NavigationScan(root, valid, completed)
+		self._claudeNavigationScan = NavigationScan(view.root, valid, completed)
 		self._claudeNavigationScan.step()
 
 	def _openConversationModeSelector(self):
@@ -1744,40 +1672,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			CONVERSATION_WINDOW_CLOSE_GRACE_SECONDS,
 		):
 			return False
+		self._activitySession = None
 		self._buffer = None
 		self._conversationWindowHandle = 0
 		self._conversationWindowUnavailableAt = 0.0
 		self._conversationMode = ""
 		self._conversationModeObserved = False
-		self._conversationModeObservedAt = 0.0
 		self._conversationModeChangedAt = 0.0
-		self._lastConversationModeProbeAt = 0.0
-		self._conversationModeProbeGeneration += 1
-		self._conversationModeProbePendingGeneration = 0
-		self._conversationModeProbeActivationGeneration = 0
 		self._chatHistoryCacheCurrent = {"claude": False, "code": False, "cowork": False}
 		self._pendingChatHistorySnapshots = {"claude": None, "code": None, "cowork": None}
 		self._pendingChatHistorySnapshotAt = {"claude": 0.0, "code": 0.0, "cowork": 0.0}
 		self._chatHistoryMoreAvailable = {"claude": False, "code": False, "cowork": False}
-		self._recentHistoryShowMoreOrdinals = {"claude": 0, "code": 0, "cowork": 0}
+		self._recentHistoryMoreEntries = dict.fromkeys(self._chatHistoryCaches)
 		self._unifiedRecentCounts = {"claude": 0, "code": 0, "cowork": 0}
 		self._chatHistoryScanGenerations = {"claude": 0, "code": 0, "cowork": 0}
 		self._cancelChatHistoryExpansion()
 		self._monitoringAnnounced = False
-		self._cancelEmbeddedBrowserScan()
-		if self._browserActionTimer:
-			self._browserActionTimer.Stop()
-			self._browserActionTimer = None
-		self._pendingBrowserAction = None
-		if self._browserNavigatorDialog:
-			self._browserNavigatorDialog.Close()
-		self._browserNavigatorResult = None
-		self._lastEmbeddedBrowserObject = None
-		self._embeddedBrowserBuffer = None
-		self._embeddedBrowserPageTitle = ""
-		self._embeddedBrowserAddress = ""
-		self._resetEmbeddedBrowserProgress()
-		self._browserSavedLocations.clear()
 		self._resetTaskState("Claude window closed")
 		log.info("Claude Desktop Access detached after the Claude window closed")
 		return True
@@ -1788,15 +1698,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if mode not in ("claude", "code", "cowork"):
 			return False
 		if authoritative:
-			# An exact accessibility event is newer than any worker query already in
-			# flight. Invalidate that result so it cannot restore the preceding mode.
-			pendingProbe = getattr(self, "_conversationModeProbePendingGeneration", 0)
-			activationProbe = getattr(self, "_conversationModeProbeActivationGeneration", 0)
-			if pendingProbe and pendingProbe != activationProbe:
-				self._conversationModeProbeGeneration += 1
-				self._conversationModeProbePendingGeneration = 0
 			self._conversationModeObserved = True
-			self._conversationModeObservedAt = time.monotonic()
 		previousMode = self._conversationMode
 		if mode == previousMode:
 			return False
@@ -1815,7 +1717,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._pendingChatHistorySnapshots[mode] = None
 		self._pendingChatHistorySnapshotAt[mode] = 0.0
 		self._chatHistoryMoreAvailable[mode] = False
-		self._recentHistoryShowMoreOrdinals[mode] = 0
+		self._recentHistoryMoreEntries[mode] = None
 		self._unifiedRecentCounts[mode] = 0
 		self._chatHistoryScanGenerations[mode] = 0
 		log.info(
@@ -1828,13 +1730,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		"""Return only the recent titles cached for one conversation mode."""
 		mode = mode or self._conversationMode
 		return self._chatHistoryCaches.get(mode, ())
-
-	def _activeCodeThreadTitles(self):
-		"""Claude history comes from exposed controls, never unrelated local indexes."""
-		return ()
-
-	def _modeSpecificRecentChatTitles(self, mode, unifiedTitles):
-		return tuple(dict.fromkeys(unifiedTitles))
 
 	def _cacheChatHistoryScan(self, mode, recentTitles=None, archivedTitles=None):
 		"""Store sidebar results without allowing one conversation mode to replace another."""
@@ -1857,11 +1752,41 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._archivedChatHistoryCaches[mode] = tuple(archivedTitles)
 			self._archivedChatHistoryLoaded[mode] = True
 
-	def _refreshChatHistoryData(self, mode):
-		if mode != self._conversationMode:
-			return (), (), False
-		archivedTitles, archivedLoaded = self._loadArchivedChatHistory(mode)
-		return self._chatHistoryTitles(mode), archivedTitles, archivedLoaded
+	def _historyContext(self, mode):
+		context = mode, self._activitySession, self._buffer
+		return context if self._historyCurrent(context) else None
+
+	def _historyCurrent(self, context, dialog=False):
+		if not context:
+			return False
+		mode, session, buffer = context
+		if (
+			not session or mode != self._conversationMode or session != self._activitySession
+			or buffer is not self._buffer or not bufferReady(buffer)
+		):
+			return False
+		try:
+			if not dialog:
+				return _focusedWindow() == session[0] and self._activitySessionCurrent(buffer)
+			# The native target is not in the foreground while our search dialog
+			# is open. Refresh may read rows, but never activate or focus one.
+			route = liveSessionDocument(buffer.rootNVDAObject)[0]
+			return session == (self._conversationWindowHandleFrom(None, buffer), route or id(buffer))
+		except Exception:
+			return False
+
+	def _refreshChatHistoryData(self, context, dialog=False):
+		if not self._historyCurrent(context, dialog):
+			return None
+		try:
+			if dialog:
+				invalidateSnapshot(self)
+			history = LegacyHistoryScan.fromFields(snapshotFields(self, context[2]))
+			if self._historyCurrent(context, dialog):
+				return tuple(history.recent), tuple(history.archived), "archived" in history.seen
+		except Exception:
+			log.debugWarning("Claude legacy history could not be refreshed", exc_info=True)
+		return None
 
 	def _cancelChatHistoryExpansion(self):
 		if self._chatHistoryExpansionTimer:
@@ -1872,7 +1797,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def _scheduleChatHistoryExpansion(self, delay):
 		if self._chatHistoryExpansionTimer:
 			self._chatHistoryExpansionTimer.Stop()
-		self._chatHistoryExpansionTimer = wx.CallLater(delay, self._continueChatHistoryExpansion)
+		self._chatHistoryExpansionTimer = wx.CallLater(delay, self._continueChatHistoryExpansion, self._pendingChatHistoryExpansion)
 
 	def _startChatHistoryExpansion(self, mode):
 		"""Load bounded native Recents pages before presenting the history dialog."""
@@ -1881,9 +1806,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return True
 		if not self._chatHistoryMoreAvailable.get(mode, False):
 			return False
+		context = self._historyContext(mode)
+		if not context:
+			return False
 		agentName = modeDisplayName(mode)
 		self._pendingChatHistoryExpansion = {
 			"mode": mode,
+			"context": context,
 			"pages": 0,
 			"lastCount": self._unifiedRecentCounts.get(mode, 0),
 			"lastGeneration": self._chatHistoryScanGenerations.get(mode, 0),
@@ -1899,6 +1828,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		state = self._pendingChatHistoryExpansion or {}
 		pages = state.get("pages", 0)
 		self._cancelChatHistoryExpansion()
+		if not self._historyCurrent(state.get("context")):
+			return
 		agentName = modeDisplayName(mode)
 		count = len(self._chatHistoryTitles(mode))
 		moreAvailable = self._chatHistoryMoreAvailable.get(mode, False)
@@ -1919,19 +1850,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"kept %d mode-specific chats; more available: %s; failed: %s",
 			mode, pages, count, moreAvailable, bool(failed),
 		)
-		if mode == self._conversationMode and _isClaudeObject(api.getFocusObject()):
+		if self._historyCurrent(state["context"]):
 			self._showChatHistoryDialog(mode)
 
-	def _continueChatHistoryExpansion(self):
+	def _continueChatHistoryExpansion(self, state):
 		"""Advance native Show more one page at a time without an unbounded UI loop."""
-		self._chatHistoryExpansionTimer = None
-		state = self._pendingChatHistoryExpansion
-		if not state:
+		if not state or state is not self._pendingChatHistoryExpansion:
 			return
+		self._chatHistoryExpansionTimer = None
 		mode = state["mode"]
-		if mode != self._conversationMode or self._buffer is None or not _isClaudeObject(api.getFocusObject()):
+		if not self._historyCurrent(state["context"]):
 			self._cancelChatHistoryExpansion()
-			ui.message(_("Recent chat history loading stopped because Claude is no longer focused"))
 			return
 		currentCount = self._unifiedRecentCounts.get(mode, 0)
 		currentGeneration = self._chatHistoryScanGenerations.get(mode, 0)
@@ -1964,10 +1893,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			)
 			return
 		try:
-			button = self._recentHistoryShowMoreButton(mode)
+			button = self._chatButtonObject(self._recentHistoryMoreEntries[mode], state["context"])
 			if button is None:
 				raise LookupError("Recents Show more button not found")
 			button.doAction()
+			invalidateSnapshot(self)
 		except Exception:
 			log.debugWarning("Claude Desktop Access could not activate Recents Show more", exc_info=True)
 			self._finishChatHistoryExpansion(mode, failed=True)
@@ -1981,7 +1911,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._pendingChatHistorySnapshots[mode] = None
 		self._pendingChatHistorySnapshotAt[mode] = 0.0
 		self._chatHistoryMoreAvailable[mode] = False
-		self._recentHistoryShowMoreOrdinals[mode] = 0
+		self._recentHistoryMoreEntries[mode] = None
 		self._bufferDirty = True
 		self._schedulePoll(delay=150, requestInspection=True)
 		log.info(
@@ -1995,136 +1925,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		mode = mode or self._conversationMode
 		return (self._archivedChatHistoryCaches.get(mode, ()), self._archivedChatHistoryLoaded.get(mode, False))
 
-	def _chatButtonObject(self, title):
-		position = self._buffer.makeTextInfo(textInfos.POSITION_FIRST)
-		if not position.find(title, reverse=False, caseSensitive=True):
+	def _chatButtonObject(self, entry, context):
+		"""Resolve the selected section and row again, never the first matching text."""
+		if not self._historyCurrent(context):
 			return None
-		obj = getattr(position, "NVDAObjectAtStart", None)
-		for _ in range(8):
-			if obj is None:
-				break
-			if getattr(obj, "role", None) in (Role.BUTTON, Role.LINK):
-				return obj if chatTitleMatches(title, getattr(obj, "name", ""), titleFoundInsideButton=True) else None
-			obj = getattr(obj, "parent", None)
+		buffer = context[2]
+		history = LegacyHistoryScan.fromFields(snapshotFields(self, buffer))
+		button = history.resolve(entry, buffer, freshObject)
+		if button is not None and self._historyCurrent(context):
+			return button
 		return None
 
-	def _exactNamedButtonObject(self, name, ordinal=1):
-		"""Resolve one exact button occurrence without walking Chromium's full object tree."""
-		if self._buffer is None or ordinal < 1:
-			return None
-		wantedName = " ".join(str(name or "").casefold().split())
-		if not wantedName:
-			return None
-		position = self._buffer.makeTextInfo(textInfos.POSITION_FIRST)
-		found = 0
-		seen = set()
-		for _ in range(64):
-			if not position.find(name, reverse=False, caseSensitive=False):
-				break
-			obj = getattr(position, "NVDAObjectAtStart", None)
-			for _ in range(8):
-				if obj is None or getattr(obj, "role", None) == Role.BUTTON:
-					break
-				obj = getattr(obj, "parent", None)
-			if getattr(obj, "role", None) == Role.BUTTON and (
-				" ".join(str(getattr(obj, "name", "") or "").casefold().split()) == wantedName
-			):
-				windowHandle = getattr(obj, "windowHandle", 0)
-				uniqueId = getattr(obj, "IA2UniqueID", 0)
-				identity = (windowHandle, uniqueId) if uniqueId else id(obj)
-				if identity not in seen:
-					seen.add(identity)
-					found += 1
-					if found == ordinal:
-						return obj
-			try:
-				position.collapse(end=True)
-				if position.move(textInfos.UNIT_CHARACTER, 1) == 0:
-					break
-			except Exception:
-				break
-		return None
-
-	def _recentHistoryShowMoreButton(self, mode):
-		"""Return the Show more button proven by the latest Recents-region scan."""
-		if not self._chatHistoryMoreAvailable.get(mode, False):
-			return None
-		ordinal = self._recentHistoryShowMoreOrdinals.get(mode, 0)
-		return self._exactNamedButtonObject("Show more", ordinal)
-
-	def _namedChatActionButton(self, chatButton, action):
-		"""Resolve the action exposed beside the focused chat, not matching transcript text."""
-		container = getattr(chatButton, "parent", None)
-		for _ in range(2):
-			if container is None:
-				break
-			pending = [getattr(container, "firstChild", None)]
-			seen = set()
-			while pending and len(seen) < 32:
-				obj = pending.pop()
-				if obj is None or id(obj) in seen:
-					continue
-				seen.add(id(obj))
-				if obj is not chatButton and getattr(obj, "role", None) == Role.BUTTON and chatActionMatches(
-					action, getattr(obj, "name", ""),
-				):
-					return obj
-				nextObject = getattr(obj, "next", None)
-				firstChild = getattr(obj, "firstChild", None)
-				if nextObject is not None:
-					pending.append(nextObject)
-				if firstChild is not None:
-					pending.append(firstChild)
-			container = getattr(container, "parent", None)
-		return None
-
-	def _voiceControlFromObject(self, obj, wantedKinds):
-		"""Return an exact voice control from an object or one of its ancestors."""
-		wantedKinds = set(wantedKinds)
-		for _ in range(8):
-			if obj is None:
-				break
-			kind = voiceControlKind(getattr(obj, "name", ""))
-			roleName = _roleName(obj)
-			if kind and roleName in ("button", "togglebutton"):
-				# Claude currently exposes Mute microphone as a toggle button.
-				# Some builds retain that name when pressed instead of renaming it
-				# Unmute microphone, so the pressed state determines the next action.
-				if kind == "mute" and roleName == "togglebutton":
-					states = getattr(obj, "states", ()) or ()
-					if State.PRESSED in states or State.CHECKED in states:
-						kind = "unmute"
-				if kind in wantedKinds:
-					return obj, kind
-			obj = getattr(obj, "parent", None)
-		return None, ""
-
-	def _voiceControlObject(self, wantedKinds):
-		"""Find a native voice control without scanning the full Chromium object tree."""
-		wantedKinds = tuple(wantedKinds)
-		focus = api.getFocusObject()
-		for candidate in (focus, *(api.getFocusAncestors() or ())):
-			control, kind = self._voiceControlFromObject(candidate, wantedKinds)
-			if control is not None:
-				return control, kind
-		self._rememberBuffer(focus)
-		if self._buffer is None:
-			return None, ""
-		for expectedKind, label in VOICE_CONTROL_SEARCH_LABELS:
-			if expectedKind not in wantedKinds:
-				continue
-			try:
-				position = self._buffer.makeTextInfo(textInfos.POSITION_LAST)
-				if not position.find(label, reverse=True, caseSensitive=False):
-					continue
-				control, kind = self._voiceControlFromObject(
-					getattr(position, "NVDAObjectAtStart", None), wantedKinds,
-				)
-				if control is not None:
-					return control, kind
-			except Exception:
-				continue
-		return None, ""
+	def _voiceControlObject(self, view, wantedKinds):
+		controls = composerControls(view.root, self._findClaudePromptObject())
+		return voiceControl(controls, wantedKinds, view.root)
 
 	def _cancelVoiceControlConfirmation(self):
 		if self._voiceControlConfirmationTimer:
@@ -2132,9 +1946,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._voiceControlConfirmationTimer = None
 		self._pendingVoiceControlConfirmation = None
 
-	def _scheduleVoiceControlConfirmation(self, actionKind):
+	def _scheduleVoiceControlConfirmation(self, view, actionKind):
 		self._cancelVoiceControlConfirmation()
-		self._pendingVoiceControlConfirmation = (actionKind, 0)
+		self._pendingVoiceControlConfirmation = (view, actionKind, 0)
 		self._voiceControlConfirmationTimer = wx.CallLater(
 			VOICE_CONTROL_CONFIRMATION_DELAY_MS, self._confirmVoiceControlAction,
 		)
@@ -2145,7 +1959,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		pending = self._pendingVoiceControlConfirmation
 		if not pending:
 			return
-		actionKind, attempt = pending
+		view, actionKind, attempt = pending
+		if _activePluginInstance is not self or not view.matches(_focusedWindow()):
+			self._pendingVoiceControlConfirmation = None
+			return
 		expectedKinds = {
 			"start": ("stop",),
 			"stop": ("start",),
@@ -2153,9 +1970,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"unmute": ("mute",),
 		}
 		try:
-			control, resultingKind = self._voiceControlObject(expectedKinds[actionKind])
+			control, resultingKind = self._voiceControlObject(view, expectedKinds[actionKind])
 		except Exception:
 			control, resultingKind = None, ""
+		if not view.matches(_focusedWindow()):
+			self._pendingVoiceControlConfirmation = None
+			return
 		if control is not None and resultingKind in expectedKinds[actionKind]:
 			self._pendingVoiceControlConfirmation = None
 			messages = {
@@ -2169,7 +1989,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return
 		attempt += 1
 		if attempt < VOICE_CONTROL_CONFIRMATION_ATTEMPTS and _isClaudeObject(api.getFocusObject()):
-			self._pendingVoiceControlConfirmation = (actionKind, attempt)
+			self._pendingVoiceControlConfirmation = (view, actionKind, attempt)
 			self._voiceControlConfirmationTimer = wx.CallLater(
 				VOICE_CONTROL_CONFIRMATION_DELAY_MS, self._confirmVoiceControlAction,
 			)
@@ -2187,14 +2007,23 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		"""Activate an exact native control and verify the resulting state."""
 		try:
 			self._cancelVoiceControlConfirmation()
-			control, kind = self._voiceControlObject(wantedKinds)
+			view = self._controlView()
+			if not view:
+				return
+			controls = composerControls(view.root, self._findClaudePromptObject())
+			control, kind = voiceControl(controls, wantedKinds, view.root)
+			if not view.matches(_focusedWindow()):
+				return
 			if control is None:
 				if set(wantedKinds) == {"mute", "unmute"}:
 					ui.message(_("Microphone control is unavailable. Start voice mode first"))
 				else:
 					ui.message(_("Voice mode control is not available in this Claude view"))
 				return
-			control.doAction()
+			current, currentKind = self._voiceControlObject(view, wantedKinds)
+			if current != control or currentKind != kind or not view.matches(_focusedWindow()):
+				return
+			current.doAction()
 			messages = {
 				"start": _("Starting voice mode"),
 				"stop": _("Ending voice mode"),
@@ -2202,105 +2031,43 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				"unmute": _("Unmuting microphone"),
 			}
 			ui.message(messages[kind])
-			self._scheduleVoiceControlConfirmation(kind)
+			self._scheduleVoiceControlConfirmation(view, kind)
 			log.info("Claude Desktop Access requested Claude voice control: %s", kind)
 		except Exception:
 			log.debugWarning("Claude Desktop Access could not activate a Claude voice control", exc_info=True)
 			ui.message(_("The Claude voice control could not be activated"))
 
-	def _startDirectChatAction(self, title, action):
-		if self._chatActionRetryTimer:
-			self._chatActionRetryTimer.Stop()
-			self._chatActionRetryTimer = None
-		self._pendingDirectChatAction = (title, action, 0)
-		self._retryDirectChatAction()
-
-	def _retryDirectChatAction(self):
+	def _retryDirectChatAction(self, pending):
+		"""Shift+F10 only moves to a verified adjacent action, never invokes it."""
+		if pending is not self._pendingDirectChatAction:
+			return
 		self._chatActionRetryTimer = None
-		pending = self._pendingDirectChatAction
-		if not pending:
+		self._pendingDirectChatAction = None
+		entry, context, attempt = pending
+		if not self._historyCurrent(context):
 			return
-		title, action, attempt = pending
 		try:
-			chatButton = self._chatButtonObject(title)
-			if chatButton is None:
-				raise LookupError("selected chat button not found")
-			chatButton.setFocus()
-			if action == "focusActions":
-				actionButton = self._namedChatActionButton(chatButton, "pin")
-				if actionButton is None:
-					actionButton = self._namedChatActionButton(chatButton, "archive")
-			else:
-				actionButton = self._namedChatActionButton(chatButton, action)
-			if actionButton is not None:
-				if action == "focusActions":
-					actionButton.setFocus()
-				else:
-					actionButton.doAction()
-				self._pendingDirectChatAction = None
-				if action == "focusActions":
-					focusedAction = " ".join(str(getattr(actionButton, "name", "") or "").split())
-					log.info("Claude Desktop Access focused selected chat action: %s", focusedAction)
-				else:
-					ui.message(_("Chat action opened"))
-					log.info("Claude Desktop Access activated the selected chat action: %s", action)
+			button = self._chatButtonObject(entry, context)
+			if button is None:
+				raise LookupError("Selected Claude row no longer available")
+			if attempt == 0:
+				button.setFocus()
+			if not self._historyCurrent(context):
+				return
+			action = rowAction(button, freshObject)
+			if action is not None:
+				if self._historyCurrent(context) and self._chatButtonObject(entry, context) == button:
+					action.setFocus()
+					return
+			elif attempt < 11 and self._historyCurrent(context):
+				self._pendingDirectChatAction = entry, context, attempt + 1
+				self._chatActionRetryTimer = wx.CallLater(100, self._retryDirectChatAction, self._pendingDirectChatAction)
 				return
 		except Exception:
-			if attempt >= 11:
-				self._pendingDirectChatAction = None
-				if action == "focusActions":
-					log.debugWarning("Claude Desktop Access could not focus Pin, Unpin, or Archive", exc_info=True)
-					ui.message(_("The selected chat's Pin or Archive button could not be focused"))
-				else:
-					log.debugWarning("Claude Desktop Access could not activate the selected chat action", exc_info=True)
-					ui.message(_("The selected chat action could not be opened"))
-				return
-		# A missing action control is a normal transient state while Chromium updates
-		# the selected sidebar row, so it does not raise above. Apply the same retry
-		# limit here; otherwise this path can schedule a main-thread timer forever.
-		if attempt >= 11:
-			self._pendingDirectChatAction = None
-			if action == "focusActions":
-				log.debugWarning("Claude Desktop Access could not find Pin, Unpin, or Archive after retrying")
-				ui.message(_("The selected chat's Pin or Archive button could not be focused"))
-			else:
-				log.debugWarning("Claude Desktop Access could not find the selected chat action after retrying")
-				ui.message(_("The selected chat action could not be opened"))
-			return
-		self._pendingDirectChatAction = (title, action, attempt + 1)
-		self._chatActionRetryTimer = wx.CallLater(100, self._retryDirectChatAction)
+			log.debugWarning("Claude Desktop Access could not focus the selected chat action", exc_info=True)
+		if self._historyCurrent(context):
+			ui.message(_("The selected chat's Pin or Archive button could not be focused"))
 
-	def _scheduleUnarchiveButtonFocus(self):
-		self._unarchiveFocusAttempts = 0
-		if self._unarchiveFocusTimer:
-			self._unarchiveFocusTimer.Stop()
-		self._unarchiveFocusTimer = wx.CallLater(100, self._focusUnarchiveButton)
-
-	def _focusUnarchiveButton(self):
-		"""Focus Code's confirmation after its new document becomes accessible."""
-		self._unarchiveFocusTimer = None
-		self._unarchiveFocusAttempts += 1
-		try:
-			if self._buffer:
-				position = self._buffer.makeTextInfo(textInfos.POSITION_FIRST)
-				if position.find("Unarchive and open", reverse=False, caseSensitive=False):
-					obj = getattr(position, "NVDAObjectAtStart", None)
-					for _ in range(8):
-						if obj is None or getattr(obj, "role", None) == Role.BUTTON:
-							break
-						obj = getattr(obj, "parent", None)
-					if getattr(obj, "role", None) == Role.BUTTON and " ".join(
-						str(getattr(obj, "name", "") or "").casefold().split()
-					) == "unarchive and open":
-						obj.setFocus()
-						log.info("Claude Desktop Access focused the Unarchive and open button")
-						return
-		except Exception:
-			log.debugWarning("Claude Desktop Access could not yet focus the unarchive confirmation", exc_info=True)
-		if self._unarchiveFocusAttempts < 25:
-			self._unarchiveFocusTimer = wx.CallLater(150, self._focusUnarchiveButton)
-		else:
-			ui.message(_("Unarchive confirmation opened; move to the Unarchive and open button"))
 
 	def _usageLimitTextFromObject(self, obj):
 		"""Collect only a small Claude alert subtree when its own text is incomplete."""
@@ -2377,7 +2144,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	def _announceUsageLimit(self, obj, eventText=""):
 		"""End local activity and announce an exhausted usage allowance once."""
-		if not _isClaudeObject(obj):
+		if not _isClaudeObject(obj) or not foregroundWindowFor(obj):
 			return False
 		objectRole = _roleName(obj)
 		if objectRole == "editabletext":
@@ -2439,11 +2206,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return True
 		self._usageLimitActive = True
 		self._lastUsageLimitNotice = notice
-		self._latestMessage = notice
-		self._latestFullMessage = notice
-		self._speakOnce(
-			notice, "attention", "attention", priority="urgent", brailleMessage=notice,
-		)
+		self._latestMessage = self._latestFullMessage = notice
+		self._speakOnce(notice, "attention")
 		log.info("Claude Desktop Access detected a terminal usage-limit notice")
 		return True
 
@@ -2455,7 +2219,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		return None
 
 	def _schedulePopupDialogFocus(self, obj):
-		if not _isClaudeObject(obj):
+		if not _isClaudeObject(obj) or not foregroundWindowFor(obj):
 			return
 		try:
 			dialog = self._popupDialogFromObject(obj)
@@ -2465,6 +2229,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if dialog is None or dialog is self._pendingPopupDialog or dialog is self._lastFocusedPopupDialog:
 			return
 		self._pendingPopupDialog = dialog
+		self._popupSession = self._activitySession
 		if self._popupFocusTimer:
 			self._popupFocusTimer.Stop()
 		self._popupFocusTimer = wx.CallLater(50, self._focusPopupDialog)
@@ -2476,13 +2241,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if dialog is None:
 			return
 		try:
-			focused = api.getFocusObject()
-			current = focused
-			for _ in range(12):
-				if current is dialog:
-					self._lastFocusedPopupDialog = dialog
-					return
-				current = getattr(current, "parent", None) if current is not None else None
+			window = _focusedWindow()
+			def current():
+				return (
+					_activePluginInstance is self and _focusedWindow() == window
+					and self._activitySession == self._popupSession
+					and (not self._popupSession or self._activitySessionCurrent(self._buffer))
+					and self._popupDialogFromObject(api.getFocusObject()) is None
+				)
+
+			if not window or window != foregroundWindowFor(dialog) or not current():
+				return
+			dialog = freshObject(dialog)
+			if not usable(dialog) or _isDefunctObject(dialog) or dialog.role != Role.DIALOG:
+				return
 			pending = [dialog]
 			seen = set()
 			objects = []
@@ -2515,12 +2287,18 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				candidates = useful or candidates
 			for obj in candidates:
 				try:
+					if not current():
+						return
+					if not usable(obj) or self._popupDialogFromObject(obj) != dialog:
+						continue
 					obj.setFocus()
 					self._lastFocusedPopupDialog = dialog
 					log.info("Claude Desktop Access focused a Claude pop-up dialog control")
 					return
 				except Exception:
 					continue
+			if not current() or not usable(freshObject(dialog)):
+				return
 			dialog.setFocus()
 			self._lastFocusedPopupDialog = dialog
 			log.info("Claude Desktop Access focused a Claude pop-up dialog")
@@ -2529,7 +2307,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	def _announcePluginInstallProgress(self, obj):
 		try:
-			if getattr(obj, "role", None) != Role.PROGRESSBAR or not _isClaudeObject(obj):
+			if (getattr(obj, "role", None) != Role.PROGRESSBAR or not _isClaudeObject(obj)
+				or not foregroundWindowFor(obj) or _isEmbeddedBrowserObject(obj)):
 				return False
 			parts = []
 			current = obj
@@ -2572,574 +2351,32 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._setBusy(busy, "plugin installation progress")
 		self._activeCategory = "tool"
 		self._latestMessage = self._latestFullMessage = message
-		self._speakOnce(message, "tool", "tool", brailleMessage=message)
+		self._speakOnce(message, "tool")
 		log.info("Claude Desktop Access announced plug-in installation progress")
 		return True
 
-	def _rememberEmbeddedBrowserObject(self, obj):
-		"""Retain a browser object and its virtual buffer without changing navigation."""
-		try:
-			if _isDefunctObject(obj) or not _isEmbeddedBrowserObject(obj):
-				return False
-			self._lastEmbeddedBrowserObject = obj
-			buffer = getattr(obj, "treeInterceptor", None)
-			if buffer is not None:
-				self._embeddedBrowserBuffer = buffer
-			if _roleName(obj) == "document":
-				title = embeddedBrowserTitle(getattr(obj, "name", ""))
-				if title:
-					self._embeddedBrowserPageTitle = title
-			return True
-		except Exception:
-			return False
-
-	def _resetEmbeddedBrowserProgress(self):
-		"""Discard page-specific loading state after browser exit or app shutdown."""
-		if self._embeddedBrowserLoadTimer:
-			self._embeddedBrowserLoadTimer.Stop()
-			self._embeddedBrowserLoadTimer = None
-		self._embeddedBrowserLoadGeneration += 1
-		self._embeddedBrowserLoadingPercent = None
-		self._embeddedBrowserLoading = False
-		self._embeddedBrowserBusySeen = False
-		self._embeddedBrowserLoadIdentity = ""
-		self._embeddedBrowserCompletedIdentity = ""
-		self._embeddedBrowserProgressBuckets.clear()
-
-	def _embeddedBrowserDocumentIdentity(self, obj):
-		"""Return a stable-enough identity without walking or reading the page."""
-		try:
-			title = embeddedBrowserTitle(getattr(obj, "name", ""))
-			windowHandle = int(getattr(obj, "windowHandle", 0) or 0)
-			uniqueId = int(getattr(obj, "IA2UniqueID", 0) or 0)
-		except Exception:
-			title = ""
-			windowHandle = 0
-			uniqueId = 0
-		return "{window}:{unique}:{title}".format(
-			window=windowHandle, unique=uniqueId, title=title.casefold(),
-		), title
-
-	def _scheduleEmbeddedBrowserLoadComplete(self, busy=False):
-		if self._embeddedBrowserLoadTimer:
-			self._embeddedBrowserLoadTimer.Stop()
-		self._embeddedBrowserLoadGeneration += 1
-		generation = self._embeddedBrowserLoadGeneration
-		self._embeddedBrowserLoadTimer = wx.CallLater(
-			BROWSER_BUSY_FALLBACK_MILLISECONDS if busy else BROWSER_LOAD_SETTLE_MILLISECONDS,
-			self._completeEmbeddedBrowserLoading, generation,
-		)
-
-	def _startEmbeddedBrowserLoading(self, identity, title="", force=False, busy=False):
-		"""Announce one load start and schedule a quiet fallback completion."""
-		if not _settings()["announceEmbeddedBrowserProgress"]:
-			return False
-		identity = str(identity or "embedded browser")[:400]
-		if title:
-			self._embeddedBrowserPageTitle = title
-		if busy:
-			self._embeddedBrowserBusySeen = True
-		if self._embeddedBrowserLoading:
-			if identity != self._embeddedBrowserLoadIdentity:
-				self._embeddedBrowserLoadIdentity = identity
-				self._embeddedBrowserCompletedIdentity = ""
-			self._scheduleEmbeddedBrowserLoadComplete(busy=self._embeddedBrowserBusySeen)
-			return True
-		if not force and identity == self._embeddedBrowserCompletedIdentity:
-			return False
-		self._embeddedBrowserLoading = True
-		self._embeddedBrowserLoadingPercent = 0
-		self._embeddedBrowserLoadIdentity = identity
-		self._embeddedBrowserCompletedIdentity = ""
-		self._embeddedBrowserNotice(_("Loading page"))
-		self._scheduleEmbeddedBrowserLoadComplete(busy=self._embeddedBrowserBusySeen)
-		log.info("Claude Desktop Access announced embedded browser load start")
-		return True
-
-	def _completeEmbeddedBrowserLoading(self, generation=None):
-		"""Report completion from a native busy-state change, progress event, or settle timer."""
-		if generation is not None and generation != self._embeddedBrowserLoadGeneration:
-			return False
-		if generation is None and self._embeddedBrowserLoadTimer:
-			self._embeddedBrowserLoadTimer.Stop()
-		self._embeddedBrowserLoadTimer = None
-		if not self._embeddedBrowserLoading:
-			return False
-		self._embeddedBrowserLoading = False
-		self._embeddedBrowserBusySeen = False
-		self._embeddedBrowserLoadingPercent = 100
-		self._embeddedBrowserCompletedIdentity = self._embeddedBrowserLoadIdentity
-		if _settings()["announceEmbeddedBrowserProgress"]:
-			self._embeddedBrowserNotice(_("Loading complete"))
-			log.info("Claude Desktop Access announced embedded browser load completion")
-		return True
-
-	def _noteEmbeddedBrowserDocument(self, obj, force=False):
-		"""Observe a nested document without altering focus, actions, or browse mode."""
-		if _roleName(obj) != "document" or not _isEmbeddedBrowserObject(obj):
-			return False
-		identity, title = self._embeddedBrowserDocumentIdentity(obj)
-		try:
-			busy = State.BUSY in (getattr(obj, "states", ()) or ())
-		except Exception:
-			busy = False
-		return self._startEmbeddedBrowserLoading(identity, title, force=force, busy=busy)
-
-	def _updateEmbeddedBrowserDocumentBusyState(self, obj):
-		"""Use Chromium's native busy document state when it is exposed."""
-		if _roleName(obj) != "document" or not _isEmbeddedBrowserObject(obj):
-			return False
-		identity, title = self._embeddedBrowserDocumentIdentity(obj)
-		try:
-			busy = State.BUSY in (getattr(obj, "states", ()) or ())
-		except Exception:
-			busy = False
-		if busy:
-			return self._startEmbeddedBrowserLoading(identity, title, force=True, busy=True)
-		if self._embeddedBrowserLoading and self._embeddedBrowserBusySeen:
-			return self._completeEmbeddedBrowserLoading()
-		return False
-
-	def _embeddedBrowserTraversalStart(self):
-		"""Return one explicit scan root and whether that root is already in the browser."""
+	def _findClaudePromptObject(self):
+		root = None
 		try:
 			focus = api.getFocusObject()
+			if _isClaudeObject(focus) and isNativeComposer(focus) and not _isDefunctObject(focus):
+				return freshObject(focus)
+			root = self._nativeSessionRoot(focus)
+			if root is not None:
+				# Reacquire from the live document before consulting stale prompt caches.
+				composer = nativeComposer(root)
+				if composer is not None:
+					return composer
 		except Exception:
-			return None, False
-		candidates = []
-		if _isClaudeObject(focus):
-			candidates.append(focus)
-		if self._lastEmbeddedBrowserObject is not None:
-			candidates.append(self._lastEmbeddedBrowserObject)
-		for candidate in candidates:
-			try:
-				unavailable = _isDefunctObject(candidate) or (
-					"invisible" in self._browserObjectStateNames(candidate)
-				)
-				if unavailable:
-					if candidate is self._lastEmbeddedBrowserObject:
-						self._lastEmbeddedBrowserObject = None
-						self._embeddedBrowserBuffer = None
-					continue
-				if not _isEmbeddedBrowserObject(candidate):
-					continue
-				buffer = getattr(candidate, "treeInterceptor", None)
-				root = getattr(buffer, "rootNVDAObject", None)
-				if root is not None and _isClaudeObject(root) and _isEmbeddedBrowserObject(root):
-					self._embeddedBrowserBuffer = buffer
-					return root, True
-				top = candidate
-				for _ in range(18):
-					parent = getattr(top, "parent", None)
-					if parent is None or not _isEmbeddedBrowserObject(parent):
-						break
-					top = parent
-				return top, True
-			except Exception:
-				continue
-		if not _isClaudeObject(focus):
-			return None, False
-		root = focus
-		for _ in range(24):
-			try:
-				parent = getattr(root, "parent", None)
-			except Exception:
-				break
-			if parent is None or not _isClaudeObject(parent):
-				break
-			root = parent
-		return root, False
-
-	def _browserObjectStateNames(self, obj):
-		result = []
-		try:
-			states = getattr(obj, "states", ()) or ()
-		except Exception:
-			states = ()
-		for state in states:
-			name = str(getattr(state, "name", "") or str(state).rsplit(".", 1)[-1]).casefold()
-			if name:
-				result.append(name)
-		return tuple(result)
-
-	def _browserObjectLevel(self, obj):
-		try:
-			positionInfo = getattr(obj, "positionInfo", {}) or {}
-			return positionInfo.get("level") or positionInfo.get("headingLevel")
-		except Exception:
-			return None
-
-	def _cancelEmbeddedBrowserScan(self):
-		if self._browserScanTimer:
-			self._browserScanTimer.Stop()
-			self._browserScanTimer = None
-		self._browserScanState = None
-		self._browserScanPurpose = ""
-
-	def _startEmbeddedBrowserScan(self, purpose):
-		"""Start a user-requested, time-sliced accessibility-tree scan."""
-		self._cancelEmbeddedBrowserScan()
-		root, rootInBrowser = self._embeddedBrowserTraversalStart()
-		if root is None:
-			if self._browserNavigatorDialog:
-				self._browserNavigatorDialog.refreshFinished()
-			ui.message(_("No embedded browser is available in the current Claude window"))
-			return
-		self._browserScanPurpose = purpose
-		self._browserScanState = {
-			"stack": [(root, rootInBrowser, 0, False)],
-			"seen": set(),
-			"retained": [],
-			"found": False,
-			"firstBrowserObject": None,
-			"items": [],
-			"signatureCounts": {},
-			"snapshotLines": [],
-			"title": "",
-			"address": "",
-			"objects": 0,
-			"truncated": False,
-		}
-		if purpose != "navigatorRefresh":
-			ui.message(_("Scanning the embedded browser"))
-		self._browserScanTimer = wx.CallLater(
-			BROWSER_SCAN_YIELD_MILLISECONDS, self._continueEmbeddedBrowserScan,
-		)
-
-	def _continueEmbeddedBrowserScan(self):
-		"""Inspect a small slice and yield before NVDA speech or Braille can stall."""
-		self._browserScanTimer = None
-		state = self._browserScanState
-		if not state:
-			return
-		started = time.monotonic()
-		processed = 0
-		while state["stack"] and state["objects"] < BROWSER_SCAN_MAX_OBJECTS:
-			if processed >= BROWSER_SCAN_SLICE_OBJECTS or time.monotonic() - started >= BROWSER_SCAN_SLICE_SECONDS:
-				break
-			obj, parentInBrowser, parentDocumentCount, allowNext = state["stack"].pop()
-			objectId = id(obj)
-			if objectId in state["seen"]:
-				continue
-			state["seen"].add(objectId)
-			state["retained"].append(obj)
-			state["objects"] += 1
-			processed += 1
-			try:
-				roleName = _roleName(obj)
-			except Exception:
-				roleName = ""
-			fields = []
-			for attribute in ("name", "description", "value"):
-				try:
-					fields.append(" ".join(str(getattr(obj, attribute, "") or "").split()))
-				except Exception:
-					fields.append("")
-			name, description, value = fields
-			documentCount = parentDocumentCount + (1 if roleName == "document" else 0)
-			explicitContainer = isEmbeddedBrowserContainerText(name, description) and isEmbeddedBrowserContainerRole(roleName)
-			inBrowser = bool(parentInBrowser or explicitContainer or documentCount >= 2)
-			try:
-				nextObject = getattr(obj, "next", None) if allowNext else None
-			except Exception:
-				nextObject = None
-			if nextObject is not None:
-				state["stack"].append((nextObject, parentInBrowser, parentDocumentCount, True))
-			states = self._browserObjectStateNames(obj)
-			if "defunct" in states or "invisible" in states:
-				continue
-			try:
-				firstChild = getattr(obj, "firstChild", None)
-			except Exception:
-				firstChild = None
-			if firstChild is not None:
-				state["stack"].append((firstChild, inBrowser, documentCount, True))
-			if not inBrowser:
-				continue
-			state["found"] = True
-			if state["firstBrowserObject"] is None:
-				state["firstBrowserObject"] = obj
-			kind = embeddedBrowserControlKind(name, roleName)
-			if roleName == "document" and not state["title"]:
-				state["title"] = embeddedBrowserTitle(name)
-			if not state["address"] and kind == "address":
-				state["address"] = browserPageAddress(value, description, name)
-			level = self._browserObjectLevel(obj)
-			category = browserNavigatorCategory(roleName, kind)
-			if category:
-				if len(state["items"]) < BROWSER_SCAN_MAX_ITEMS:
-					baseSignature = browserNavigatorSignature(category, roleName, name)
-					occurrence = state["signatureCounts"].get(baseSignature, 0) + 1
-					state["signatureCounts"][baseSignature] = occurrence
-					label = browserNavigatorItemLabel(
-						category, name, roleName, value, level, states, _,
-					)
-					state["items"].append({
-						"label": label,
-						"category": category,
-						"role": roleName,
-						"kind": kind,
-						"signature": browserNavigatorSignature(category, roleName, name, occurrence),
-						"object": obj,
-						"actionable": bool(
-							category in ("links", "buttons")
-							or roleName in ("checkbox", "combobox", "listbox", "radiobutton", "switch")
-							or kind in ("back", "forward", "reload", "stop", "external", "close")
-						),
-					})
-				else:
-					state["truncated"] = True
-			line = browserSnapshotLine(roleName, name, value, level, _)
-			if line:
-				if len(state["snapshotLines"]) < BROWSER_SNAPSHOT_MAX_LINES:
-					state["snapshotLines"].append(line)
-				else:
-					state["truncated"] = True
-		if state["stack"] and state["objects"] < BROWSER_SCAN_MAX_OBJECTS:
-			self._browserScanTimer = wx.CallLater(
-				BROWSER_SCAN_YIELD_MILLISECONDS, self._continueEmbeddedBrowserScan,
-			)
-			return
-		if state["stack"]:
-			state["truncated"] = True
-		self._completeEmbeddedBrowserScan()
-
-	def _completeEmbeddedBrowserScan(self):
-		state, purpose = self._browserScanState, self._browserScanPurpose
-		self._browserScanState = None
-		self._browserScanPurpose = ""
-		if not state:
-			return
-		self._browserScanCount += 1
-		self._lastBrowserScanObjects = state["objects"]
-		if state["truncated"]:
-			self._browserScanLimitCount += 1
-		firstBrowserObject = state["firstBrowserObject"]
-		browserStillAvailable = bool(
-			firstBrowserObject is not None
-			and not _isDefunctObject(firstBrowserObject)
-			and "invisible" not in self._browserObjectStateNames(firstBrowserObject)
-		)
-		if browserStillAvailable:
-			self._lastEmbeddedBrowserObject = firstBrowserObject
-		elif state["found"]:
-			# Chromium can close or replace the browser while a time-sliced scan is
-			# running. Never present retained objects from the disappeared page.
-			state["found"] = False
-			state["items"] = []
-			state["snapshotLines"] = []
-		title = state["title"] or self._embeddedBrowserPageTitle
-		address = state["address"]
-		if title:
-			self._embeddedBrowserPageTitle = title
-		self._embeddedBrowserAddress = address
-		pageKey = browserPageIdentity(title, address)
-		items = tuple(state["items"])
-		result = {
-			"found": state["found"], "title": title, "address": address,
-			"pageKey": pageKey, "items": items, "snapshotLines": tuple(state["snapshotLines"]),
-			"truncated": state["truncated"], "objects": state["objects"],
-		}
-		summaryTitle = redactSensitive(title) if _settings()["redactSensitive"] else title
-		result["summary"] = browserPageSummary(
-			summaryTitle, address, items, self._embeddedBrowserLoadingPercent, state["truncated"], _,
-		)
-		result["savedSignature"] = self._browserSavedLocations.get(pageKey, "")
-		self._browserNavigatorResult = result
-		try:
-			self._dispatchEmbeddedBrowserScan(purpose, result)
-		except Exception:
-			log.debugWarning("Claude Desktop Access could not present embedded-browser scan results", exc_info=True)
-			if self._browserNavigatorDialog:
-				self._browserNavigatorDialog.refreshFinished()
-			ui.message(_("Embedded-browser page information could not be presented"))
-
-	def _dispatchEmbeddedBrowserScan(self, purpose, result):
-		if not result["found"]:
-			if self._browserNavigatorDialog:
-				self._browserNavigatorDialog.refreshFinished()
-			ui.message(_("Claude did not expose an accessible embedded-browser page"))
-			return
-		if purpose in ("navigator", "navigatorRefresh"):
-			self._showOrUpdateBrowserNavigator(result)
-		elif purpose == "summary":
-			ui.message(result["summary"])
-		elif purpose == "snapshot":
-			self._showEmbeddedBrowserSnapshot(result)
-		elif purpose == "external":
-			self._openEmbeddedBrowserExternallyFromResult(result)
-
-	def _displayBrowserText(self, text):
-		return redactSensitive(text) if _settings()["redactSensitive"] else text
-
-	def _showOrUpdateBrowserNavigator(self, result):
-		redact = _settings()["redactSensitive"]
-		title = self._displayBrowserText(result["title"] or _("Untitled page"))
-		address = (
-			browserAddressDomain(result["address"])
-			if redact else result["address"]
-		)
-		items = result["items"]
-		if redact:
-			items = tuple({**item, "label": redactSensitive(item.get("label", ""))} for item in items)
-		if self._browserNavigatorDialog:
-			self._browserNavigatorDialog.updateSnapshot(
-				title, address, result["summary"], items, result["truncated"], result["savedSignature"],
-			)
-			self._browserNavigatorDialog.refreshFinished()
-			ui.message(_("Browser Navigator refreshed"))
-			return
-		gui.mainFrame.prePopup()
-		try:
-			self._browserNavigatorDialog = BrowserNavigatorDialog(
-				gui.mainFrame, title, address, result["summary"], items,
-				result["truncated"], result["savedSignature"], self._browserNavigatorAction,
-				self._refreshEmbeddedBrowserNavigator, self._browserNavigatorClosed,
-			)
-			self._browserNavigatorDialog.Show()
-		except Exception:
-			self._browserNavigatorDialog = None
-			gui.mainFrame.postPopup()
-			raise
-		log.info(
-			"Claude Desktop Access opened Browser Navigator with %d items from %d objects",
-			len(result["items"]), result["objects"],
-		)
-
-	def _refreshEmbeddedBrowserNavigator(self):
-		self._startEmbeddedBrowserScan("navigatorRefresh")
-
-	def _browserNavigatorClosed(self):
-		if self._browserScanPurpose == "navigatorRefresh":
-			# Closing a modeless navigator must also cancel its pending refresh;
-			# otherwise the completed refresh would recreate the dialog.
-			self._cancelEmbeddedBrowserScan()
-		self._browserNavigatorDialog = None
-		gui.mainFrame.postPopup()
-
-	def _browserNavigatorAction(self, action, item):
-		result = self._browserNavigatorResult
-		if not result:
-			ui.message(_("Browser Navigator page information is no longer available"))
-			return
-		if action == "summary":
-			ui.message(result["summary"])
-			return
-		if action == "copyAddress":
-			self._copyEmbeddedBrowserAddress(result.get("address", ""))
-			return
-		if self._browserActionTimer:
-			self._browserActionTimer.Stop()
-		self._pendingBrowserAction = (action, item, result)
-		self._browserActionTimer = wx.CallLater(75, self._executeBrowserNavigatorAction)
-
-	def _executeBrowserNavigatorAction(self):
-		self._browserActionTimer = None
-		pending, self._pendingBrowserAction = self._pendingBrowserAction, None
-		if not pending:
-			return
-		action, item, result = pending
-		if action == "snapshot":
-			self._showEmbeddedBrowserSnapshot(result)
-		elif action == "external":
-			self._openEmbeddedBrowserExternallyFromResult(result)
-		elif action == "returnPrompt":
-			self._returnToClaudePrompt()
-		elif action == "restore":
-			signature = self._browserSavedLocations.get(result["pageKey"], "")
-			restoredItem = next((entry for entry in result["items"] if entry["signature"] == signature), None)
-			if restoredItem is None:
-				ui.message(_("No remembered location is available for this browser page"))
-			else:
-				self._focusEmbeddedBrowserItem(restoredItem)
-		elif action in ("move", "activate") and item is not None:
-			self._focusEmbeddedBrowserItem(item, activate=action == "activate")
-
-	def _rememberBrowserNavigatorLocation(self, item):
-		if not _settings()["rememberEmbeddedBrowserLocations"]:
-			return
-		result = self._browserNavigatorResult
-		if not result or not result.get("pageKey"):
-			return
-		pageKey = result["pageKey"]
-		self._browserSavedLocations.pop(pageKey, None)
-		self._browserSavedLocations[pageKey] = item.get("signature", "")
-		while len(self._browserSavedLocations) > 16:
-			self._browserSavedLocations.pop(next(iter(self._browserSavedLocations)))
-
-	def _focusEmbeddedBrowserItem(self, item, activate=False):
-		obj = item.get("object")
-		try:
-			if obj is None or _isDefunctObject(obj) or not _isClaudeObject(obj):
-				raise LookupError("stale browser object")
-			self._rememberBrowserNavigatorLocation(item)
-			if activate:
-				obj.doAction()
-				ui.message(_("Activated {item}").format(item=item["label"]))
-				return
-			roleName = item.get("role", "")
-			if roleName in (
-				"button", "checkbutton", "checkbox", "combobox", "edit", "editabletext",
-				"link", "listbox", "menuitem", "radiobutton", "slider", "spinbutton", "switch", "togglebutton",
-			):
-				obj.setFocus()
-			else:
-				buffer = getattr(obj, "treeInterceptor", None) or self._embeddedBrowserBuffer
-				if buffer is not None:
-					position = buffer.makeTextInfo(obj)
-					position.collapse()
-					position.updateCaret()
-				api.setNavigatorObject(obj)
-			ui.message(_("Moved to {item}").format(item=item["label"]))
-		except Exception:
-			log.debugWarning("Claude Desktop Access could not move to a Browser Navigator item", exc_info=True)
-			ui.message(_("That browser item changed. Refresh Browser Navigator and try again"))
-
-	def _showEmbeddedBrowserSnapshot(self, result):
-		lines = result["snapshotLines"]
-		title = result["title"]
-		if _settings()["redactSensitive"]:
-			lines = tuple(redactSensitive(line) for line in lines)
-			title = redactSensitive(title)
-		message = browserSnapshotText(title, result["address"], lines, result["truncated"], _)
-		_showBrowseableMessageAtTop(message, _("Claude embedded browser — accessible snapshot"))
-
-	def _copyEmbeddedBrowserAddress(self, address):
-		if not address:
-			ui.message(_("The embedded browser did not expose its current address"))
-			return
-		if not wx.TheClipboard.Open():
-			ui.message(_("Could not open the clipboard"))
-			return
-		try:
-			wx.TheClipboard.SetData(wx.TextDataObject(address))
-			wx.TheClipboard.Flush()
-		finally:
-			wx.TheClipboard.Close()
-		ui.message(_("Browser page address copied"))
-
-	def _openEmbeddedBrowserExternallyFromResult(self, result):
-		address = result.get("address", "")
-		try:
-			if address and wx.LaunchDefaultBrowser(address):
-				ui.message(_("Opened the page in the default browser"))
-				return
-			externalItem = next((item for item in result["items"] if item.get("kind") == "external"), None)
-			if externalItem is not None:
-				externalItem["object"].doAction()
-				ui.message(_("Requested the native Open in browser action"))
-				return
-		except Exception:
-			log.debugWarning("Claude Desktop Access could not open the embedded page externally", exc_info=True)
-		ui.message(_("The embedded browser did not expose a safe page address or external-browser control"))
-
-	def _findClaudePromptObject(self):
+			log.debugWarning("Claude composer lookup could not refresh its native document", exc_info=True)
 		candidates = [self._lastPromptObject, self._pendingPromptObject]
 		try:
 			candidates.append(api.getFocusObject())
 		except Exception:
 			pass
 		for candidate in tuple(candidates):
+			if root is not None and getattr(getattr(candidate, "treeInterceptor", None), "rootNVDAObject", None) != root:
+				continue
 			current = candidate
 			for _ in range(8):
 				if current is None:
@@ -3168,117 +2405,122 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				pass
 		return None
 
-	def _returnToClaudePrompt(self):
-		try:
-			prompt = self._findClaudePromptObject()
-			if prompt is None:
-				raise LookupError("prompt not found")
-			prompt.setFocus()
-			api.setNavigatorObject(prompt)
-			self._lastPromptObject = prompt
-			ui.message(_("Returned to the Claude prompt"))
-		except Exception:
-			log.debugWarning("Claude Desktop Access could not return to the Claude prompt", exc_info=True)
-			ui.message(_("The Claude prompt could not be focused in this view"))
-
-	def _openEmbeddedBrowserNavigator(self):
-		if self._browserNavigatorDialog:
-			self._browserNavigatorDialog.Raise()
-			self._browserNavigatorDialog.search.SetFocus()
-			return
-		self._startEmbeddedBrowserScan("navigator")
-
-	def _announceEmbeddedBrowserPageSummary(self):
-		self._startEmbeddedBrowserScan("summary")
-
-	def _requestEmbeddedBrowserSnapshot(self):
-		self._startEmbeddedBrowserScan("snapshot")
-
-	def _requestOpenEmbeddedBrowserExternally(self):
-		self._startEmbeddedBrowserScan("external")
-
-	def _embeddedBrowserNotice(self, message):
-		now = time.monotonic()
-		if shouldSuppressSemanticDuplicate(
-			message, self._lastEmbeddedBrowserNotice,
-			now - self._lastEmbeddedBrowserNoticeAt,
-		):
-			return
-		self._lastEmbeddedBrowserNotice = message
-		self._lastEmbeddedBrowserNoticeAt = now
-		conf = _settings()
-		_send(message, conf["speech"], conf["braille"], None, False, brailleMessage=message)
+	def _resetEmbeddedBrowserProgress(self):
+		self._embeddedBrowserFocused = False
+		self._browserLoad.reset()
 
 	def _updateEmbeddedBrowserFocus(self, obj):
-		inBrowser = _isEmbeddedBrowserObject(obj)
-		if inBrowser == self._embeddedBrowserFocused:
-			return
-		wasInBrowser = self._embeddedBrowserFocused
-		self._embeddedBrowserFocused = inBrowser
-		if wasInBrowser and not inBrowser:
-			self._resetEmbeddedBrowserProgress()
-
-	def _announceEmbeddedBrowserProgress(self, obj):
-		if not _settings()["announceEmbeddedBrowserProgress"]:
-			return
-		if getattr(obj, "role", None) != Role.PROGRESSBAR or not _isEmbeddedBrowserObject(obj):
-			return
-		parsed = embeddedBrowserProgress(
-			getattr(obj, "name", ""), getattr(obj, "value", ""), getattr(obj, "description", ""),
-		)
-		if parsed is None:
-			return
-		identity, percent, _bucket = parsed
-		self._embeddedBrowserLoadingPercent = percent
-		progressIdentity = "progress:{identity}".format(identity=identity)
-		if percent is not None and percent >= 100:
-			if not self._embeddedBrowserLoading:
-				self._embeddedBrowserLoadIdentity = progressIdentity
-				self._embeddedBrowserLoading = True
-			self._completeEmbeddedBrowserLoading()
-		else:
-			self._startEmbeddedBrowserLoading(progressIdentity, force=True)
-
-	def _performChatHistoryAction(self, title, action, source="recent", mode=None):
-		mode = mode or self._conversationMode
-		agentName = modeDisplayName(mode)
-		if mode not in ("claude", "code", "cowork") or mode != self._conversationMode:
-			ui.message(_("The chat-history mode changed. Open chat history again"))
-			return
-
+		"""Identify only the nested page at the current foreground focus."""
+		page = None
 		try:
-			if action in ("focusActions", "pin", "archive"):
-				self._startDirectChatAction(title, action)
+			if _isClaudeObject(obj):
+				window = foregroundWindowFor(obj)
+				document = embeddedDocument(obj, nativeDocumentUrl, api.getFocusAncestors()) if window else None
+				identity = browserObjectId(document)
+				if identity and foregroundWindowFor(document) == window:
+					page = window, identity
+		except Exception:
+			# The renderer can disappear while focus changes.
+			pass
+		if page != self._browserLoad.page:
+			self._browserLoad.reset(page)
+		self._embeddedBrowserFocused = page is not None
+		return page
+
+	def _observeEmbeddedBrowserLoad(self, obj):
+		"""Only native state transitions or a verified progress bar can end a load."""
+		role = getattr(obj, "role", None)
+		if role not in (Role.DOCUMENT, Role.PROGRESSBAR) or not _isClaudeObject(obj):
+			return
+		conf = _settings()
+		if self._paused or not conf["announceEmbeddedBrowserProgress"]:
+			self._browserLoad.reset()
+			return
+		focus = api.getFocusObject()
+		page = self._updateEmbeddedBrowserFocus(focus)
+		if not page or foregroundWindowFor(obj) != page[0] or _isDefunctObject(obj):
+			return
+		bar = percent = None
+		if role == Role.PROGRESSBAR:
+			bar = browserObjectId(obj)
+			percent = progressPercent(getattr(obj, "value", None))
+			if not bar or percent is None:
 				return
-			button = self._chatButtonObject(title)
+			document = embeddedDocument(obj, nativeDocumentUrl)
+		else:
+			document = obj
+		if browserObjectId(document) != page[1] or _isDefunctObject(document):
+			return
+		states = getattr(document, "states", None)
+		if states is None:
+			return
+		change = self._browserLoad.observe(page, State.BUSY in states, bar, percent)
+		if not change or self._paused or self._updateEmbeddedBrowserFocus(api.getFocusObject()) != page:
+			return
+		message = _("Loading page") if change == "start" else _("Loading complete")
+		_send(message, conf["speech"], conf["braille"], None, False, brailleMessage=message)
+
+	def _performChatHistoryAction(self, entry, action, context):
+		if not self._historyCurrent(context):
+			return
+		try:
+			invalidateSnapshot(self)
+			if action == "focusActions" and entry.source == "recent":
+				self._pendingDirectChatAction = entry, context, 0
+				self._retryDirectChatAction(self._pendingDirectChatAction)
+				return
+			if action != "open":
+				return
+			button = self._chatButtonObject(entry, context)
 			if button is None:
-				raise LookupError("selected chat button not found")
-			self._pendingOpenedChatTitle = title
+				raise LookupError("Selected chat row changed")
+			self._pendingOpenedChatTitle = entry.title
 			self._pendingOpenedChatAt = time.monotonic()
 			button.doAction()
-			log.info("Claude Desktop Access performed chat history action: %s", action)
 		except Exception:
+			self._pendingOpenedChatTitle = ""
+			self._pendingOpenedChatAt = 0.0
 			log.debugWarning("Claude Desktop Access could not act on the selected chat", exc_info=True)
-			ui.message(_("The selected {agent} chat could not be opened").format(agent=agentName))
+			if self._historyCurrent(context):
+				ui.message(_("The selected {agent} chat could not be opened").format(agent=modeDisplayName(context[0])))
 
-	def _queueChatHistoryAction(self, title, action, source, mode):
-		self._pendingChatHistoryAction = (title, action, source, mode)
+	def _queueChatHistoryAction(self, entry, action, context):
+		self._pendingChatHistoryAction = None
+		if self._historyCurrent(context, dialog=True):
+			self._pendingChatHistoryAction = entry, action, context
 
 	def _chatHistoryClosed(self):
 		self._chatHistoryDialog = None
-		self._chatHistoryDialogMode = ""
+		self._chatHistoryDialogContext = None
 		gui.mainFrame.postPopup()
-		pending, self._pendingChatHistoryAction = self._pendingChatHistoryAction, None
-		if pending:
+		if self._pendingChatHistoryAction:
 			self._chatHistoryActionTimer = wx.CallLater(
-				100, self._runChatHistoryAction, *pending,
+				100, self._runChatHistoryAction, self._pendingChatHistoryAction,
 			)
 
-	def _runChatHistoryAction(self, title, action, source, mode):
-		self._chatHistoryActionTimer = None
-		self._performChatHistoryAction(title, action, source, mode)
+	def _runChatHistoryAction(self, pending):
+		if pending is not self._pendingChatHistoryAction:
+			return
+		self._chatHistoryActionTimer = self._pendingChatHistoryAction = None
+		self._performChatHistoryAction(*pending)
 
 	def _rememberBuffer(self, obj):
+		if not _isClaudeObject(obj):
+			return None
+		try:
+			buffer = self._rememberBufferFromObject(obj)
+			if buffer is not None:
+				return buffer
+		except Exception:
+			pass
+		try:
+			# Chromium can replace the cached ancestry during paging or SPA navigation.
+			return self._rememberBufferFromObject(freshObject(obj))
+		except Exception:
+			log.debugWarning("Claude conversation document could not be refreshed", exc_info=True)
+			return None
+
+	def _rememberBufferFromObject(self, obj):
 		if not _isClaudeObject(obj):
 			return
 		mode = _conversationModeForObject(obj)
@@ -3308,8 +2550,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					log.debug("Claude Desktop Access ignored a buffer from a closed or hidden window")
 				continue
 			self._lastRejectedBufferLogAt = 0.0
-			if isCodeDocument(getattr(buffer, "rootNVDAObject", None)):
-				explicitMode = "code"
+			if not bufferReady(buffer):
+				# NVDA can expose a Chromium interceptor before it has loaded.
+				# Do not leave an old, still readable document in the poller.
+				if foregroundWindowFor(obj) == candidateWindowHandle:
+					if self._buffer is not None and self._buffer is not buffer:
+						self._buffer = None
+					prepareBuffer(buffer)
+				return None
+			root = getattr(buffer, "rootNVDAObject", None)
+			try:
+				route, _title = liveSessionDocument(root)
+				documentMode = sessionRouteMode(route)
+			except Exception:
+				route = ""
+				documentMode = nativeDocumentMode(root)
+			if documentMode:
+				# A verified route supersedes a mode retained from another renderer.
+				explicitMode = resolvedMode = documentMode
 			if explicitMode:
 				self._setConversationMode(explicitMode, "mode switch control event", authoritative=True)
 			differentWindow = bool(
@@ -3321,67 +2579,86 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				# mode observation. Within one Claude window, its document remains named
 				# Claude in both modes and therefore cannot override the switch control.
 				self._conversationModeObserved = False
-				self._conversationModeObservedAt = 0.0
 			if resolvedMode and not self._conversationModeObserved:
 				self._setConversationMode(resolvedMode, "conversation document", authoritative=True)
 			wasMissing = self._buffer is None
 			bufferChanged = self._buffer is not None and buffer is not self._buffer
-			if bufferChanged:
-				title = pendingChatTitle(
-					self._pendingOpenedChatTitle,
-					time.monotonic() - self._pendingOpenedChatAt if self._pendingOpenedChatAt else float("inf"),
-				)
-				self._pendingOpenedChatTitle = ""
-				self._pendingOpenedChatAt = 0.0
-				bufferSampleComplete = False
-				try:
-					# The end of the document contains the prompt and newest turns. Reading
-					# only a bounded tail is sufficient to distinguish a blank chat and avoids
-					# copying an entire large transcript on NVDA's main thread merely because
-					# Chromium rebuilt its virtual-buffer object.
-					position = buffer.makeTextInfo(textInfos.POSITION_LAST)
-					moved = position.move(
-						textInfos.UNIT_CHARACTER, -BUFFER_TAIL_SCAN_CHARACTERS, endPoint="start",
-					)
-					bufferText = position.text
-					# Absence of message markers proves the chat is blank only when this
-					# bounded range reached the document start. A truncated long response
-					# may legitimately have its speaker heading outside the sampled tail.
-					bufferSampleComplete = abs(moved) < BUFFER_TAIL_SCAN_CHARACTERS
-				except Exception:
-					bufferText = ""
-				conversationChanged = bool(
-					title or (bufferSampleComplete and looksLikeBlankCodeConversation(bufferText))
-				)
-				if conversationChanged:
-					self._documentSwitchCount += 1
-					self._resetTaskState("document changed")
-					message = _("Chat opened: {title}").format(title=title) if title else _("New chat opened")
-					self._latestMessage = self._latestFullMessage = message
-					self._speakOnce(message, "other", "other", brailleMessage=message)
-					log.info("Claude Desktop Access detected a newly opened chat document")
-				else:
-					log.debug("Claude Desktop Access refreshed the Chromium virtual buffer without resetting task state")
 			self._buffer = buffer
-			if wasMissing or bufferChanged:
-				self._conversationWindowHandle = candidateWindowHandle
-				self._conversationWindowUnavailableAt = 0.0
+			self._conversationWindowHandle = candidateWindowHandle
+			self._conversationWindowUnavailableAt = 0.0
+			changed = self._syncActivitySession(buffer, candidateWindowHandle, route)
+			if wasMissing or bufferChanged or changed:
+				invalidateSnapshot(self)
 				self._bufferDirty = True
 				self._lastBufferInspectionAt = 0.0
-				self._lastScannedLabel = ""
-				self._queueConversationModeProbe("mode switch UI Automation probe")
 			if wasMissing:
 				log.info("Claude Desktop Access attached to %s", type(buffer).__name__)
-			if not self._monitoringAnnounced:
+			if not self._monitoringAnnounced and not self._paused:
 				self._monitoringAnnounced = True
 				conf = _settings()
 				_send(_("Activity monitoring active"), conf["speech"], conf["braille"], None, False)
 			return buffer
 
+	def _syncActivitySession(self, buffer, window, route):
+		# Older, unrecognised documents can only be tracked within the same buffer.
+		identity = window, route or id(buffer)
+		previous = self._activitySession
+		self._activitySession = identity
+		if previous == identity:
+			return False
+		title = pendingChatTitle(
+			self._pendingOpenedChatTitle,
+			time.monotonic() - self._pendingOpenedChatAt if self._pendingOpenedChatAt else float("inf"),
+		)
+		self._pendingOpenedChatTitle = ""
+		self._pendingOpenedChatAt = 0.0
+		if previous is not None:
+			self._documentSwitchCount += 1
+			self._resetTaskState("conversation changed")
+			self._cancelContextActions()
+			if title:
+				self._speakOnce(title, "other")
+		return True
+
+	def _activitySessionCurrent(self, buffer):
+		if buffer is None or buffer is not self._buffer or not self._activitySession:
+			return False
+		try:
+			route, _title = liveSessionDocument(buffer.rootNVDAObject)
+		except Exception:
+			return False
+		window = self._conversationWindowHandleFrom(None, buffer)
+		return (
+			self._activitySession == (window, route or id(buffer))
+			and self._conversationWindowIsAvailable(window)
+			and self._conversationWindowHandleFrom(api.getForegroundObject(), None) == window
+		)
+
+	def _cancelContextActions(self):
+		"""Drop delayed work when a window or session is no longer current."""
+		self._cancelMessageReview()
+		self._cancelVoiceControlConfirmation()
+		self._cancelChatHistoryExpansion()
+		if self._claudeNavigationScan:
+			self._claudeNavigationScan.cancel()
+			self._claudeNavigationScan = None
+		for name in ("_chatHistoryActionTimer", "_chatActionRetryTimer", "_popupFocusTimer"):
+			timer = getattr(self, name, None)
+			if timer:
+				timer.Stop()
+				setattr(self, name, None)
+		self._pendingChatHistoryAction = self._pendingDirectChatAction = self._pendingPopupDialog = None
+		self._promptSubmissionGestureQueued = False
+
 	def _updateAppFocusState(self, obj):
-		appFocused = _isClaudeObject(obj)
+		appFocused = _isClaudeObject(obj) and bool(foregroundWindowFor(obj)) and obj.appModule.appName.casefold() == "claude"
+		if appFocused and self._whatsNewPending and self._whatsNewTimer is None:
+			self._whatsNewTimer = wx.CallLater(1500, self._showWhatsNewIfNeeded)
 		self._appFocusState, cue = focusStateTransition(self._appFocusState, appFocused)
+		if cue:
+			invalidateSnapshot(self)
 		if cue == "inactive":
+			self._cancelContextActions()
 			self._promptFocused = False
 			self._brailleCompositionActive = False
 			self._promptTypingUntil = 0.0
@@ -3391,25 +2668,34 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				self._promptInspectionTimer = None
 			self._pendingPromptObject = None
 		conf = _settings()
-		if not cue or self._paused or not conf["monitoringFocusClicks"] or not conf["soundWhenSpeechUnavailable"]:
-			return cue
-		category = "monitoringActive" if cue == "active" else "monitoringInactive"
-		_playProgressSound(category, cue, conf["progressSoundStyle"], conf["clickVolume"])
-		self._lastProgressSoundAt = time.monotonic()
+		if cue == "active" and not self._paused and conf["monitoringFocusClicks"] and conf["soundWhenSpeechUnavailable"]:
+			_playProgressSound("monitoringActive", _("Activity monitoring active"), conf["progressSoundStyle"], conf["clickVolume"])
 		return cue
 
 	def _observeInputGesture(self, gesture):
-		"""Observe prompt input and defer large scans during conversation navigation."""
+		"""Observe only Claude input. Never consume NVDA or application gestures."""
 		try:
-			self._cancelMessageReview()
-			if not self._appFocusState:
+			window = _focusedWindow()
+			if not window:
 				return True
+			if hasattr(gesture, "__dict__") and not hasattr(gesture, "_claudeCommandWindow"):
+				gesture._claudeCommandWindow = window
+			# The keyboard hook may run off the UI thread. Invalidate the
+			# requests now, then stop their wx timers on the main thread.
+			request = self._messageReview
+			if request is not None:
+				self._messageReview = None
+				wx.CallAfter(request.cancel)
+			self._pendingDirectChatAction = self._pendingChatHistoryAction = None
+			self._pendingPopupDialog = None
 			identifiers = getattr(gesture, "identifiers", ()) or ()
 			if isinstance(identifiers, str):
 				identifiers = (identifiers,)
 			if not identifiers:
 				identifier = getattr(gesture, "identifier", "")
 				identifiers = (identifier,) if identifier else ()
+			if not self._appFocusState:
+				return True
 			if not self._promptFocused:
 				# Whole-buffer reads are the most expensive operation in a large
 				# conversation. Any user gesture outside the prompt means navigation is
@@ -3442,7 +2728,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					self._promptSubmissionGestureQueued = True
 					try:
 						queueHandler.queueFunction(
-							queueHandler.eventQueue, self._beginPromptSubmissionFromGesture,
+							queueHandler.eventQueue, self._beginPromptSubmissionFromGesture, window, self._activitySession,
 						)
 					except Exception:
 						# A transient queue failure must not disable all later Enter
@@ -3479,14 +2765,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			pass
 		return True
 
-	def _beginPromptSubmissionFromGesture(self):
-		"""Start feedback for an observed Enter after returning to NVDA's main queue."""
-		global _activePluginInstance
-		self._promptSubmissionGestureQueued = False
-		if _activePluginInstance is not self or self._busy:
+	def _beginPromptSubmissionFromGesture(self, window, session):
+		"""Ask for evidence of a submission. Enter can also select a suggestion."""
+		if not self._promptSubmissionGestureQueued:
 			return
-		self._promptHadText = False
-		self._beginPromptSubmission("unmodified Enter gesture")
+		self._promptSubmissionGestureQueued = False
+		if _activePluginInstance is not self or _focusedWindow() != window or self._activitySession != session:
+			return
 		self._schedulePoll(50, requestInspection=True)
 
 	def event_caret(self, obj, nextHandler):
@@ -3555,8 +2840,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._promptHadText, submitted = promptSubmissionTransition(self._promptHadText, bool(text.strip()))
 		if not submitted:
 			return False
-		self._beginPromptSubmission("prompt became empty")
-		return True
+		# Clearing a draft and navigating history also empty the editor. Only
+		# the conversation feed or an actual send/stop transition proves a send.
+		self._schedulePoll(50, requestInspection=True)
+		return False
 
 	def _schedulePromptInspection(self, obj):
 		"""Debounce prompt-local TextInfo reads until Braille or keyboard typing pauses."""
@@ -3637,7 +2924,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._pendingResponseCompletionAt = time.monotonic()
 			log.debug("Claude Desktop Access queued response completion candidate")
 
-	def _latestButtonStatus(self, info):
+	def _latestButtonStatus(self, fields):
 		latest = ""
 		latestUserMessageNumber = None
 		stopControlVisible = False
@@ -3652,21 +2939,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		usageEvidence = []
 		usageActionControls = set()
 		usageBannerSeen = False
-		inRecents = False
-		recentsSeen = False
-		recentTitles = []
-		recentItemCount = 0
-		inArchived = False
-		archivedSeen = False
-		archivedTitles = []
-		showMoreButtonOrdinal = 0
-		recentShowMoreButtonOrdinal = 0
+		history = LegacyHistoryScan()
 		observedMode = ""
-		for item in info.getTextWithFields():
+		for item, sidebar in activityFields(fields):
+			wasRecent = history.section == "recent"
+			history.observe(item, sidebar)
 			if isinstance(item, str):
 				plainText = " ".join(item.split())
 				usagePlainText = re.sub(r"(?<=[a-z0-9%])(?=[A-Z])", " ", plainText)
-				if inRecents and re.search(
+				if wasRecent and re.search(
 					r"\b(?:\d{1,3}(?:\.\d+)?\s*%\s*usage\s+(?:remaining|consumed)|no usage remaining)\b",
 					usagePlainText,
 					flags=re.IGNORECASE,
@@ -3677,15 +2958,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					"next reset", "resets every", "add credits", "buy credits", "purchase credits", "upgrade",
 				)):
 					usageEvidence.append(usagePlainText[:256])
-				if not recentsSeen and plainText.casefold() in ("recents", "recent chats", "chats"):
-					inRecents = recentsSeen = True
-				if not archivedSeen and plainText.casefold() == "archived chats":
-					inArchived = archivedSeen = True
-				if not buttonDepth and inRecents and plainText.casefold() in ("pinned", "projects", "agents"):
-					inRecents = False
-				if isChatHistoryConversationBoundary(plainText):
-					inRecents = inArchived = False
-				if isResponseCompletionMarkerText(plainText):
+				if not sidebar and not history.section and isResponseCompletionMarkerText(plainText):
 					responseCompleteMarkerCount += 1
 					if plainText.casefold().startswith("response complete:"):
 						# Python's per-process hash avoids retaining or logging response text.
@@ -3701,25 +2974,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				fieldMode = modeFromTab(fieldName, role == Role.TAB, State.SELECTED in field.get("states", set()))
 				if fieldMode:
 					observedMode = fieldMode
-				landmarkName = " ".join(str(field.get("landmark", "") or "").casefold().split())
-				isMainLandmark = landmarkName == "main" or (
-					role == Role.LANDMARK and fieldName.casefold() in ("main", "main content")
-				)
-				isFollowingSectionHeading = inRecents and role == getattr(Role, "HEADING", None) and (
-					fieldName.casefold() not in ("", "recents", "recent chats", "chats")
-				)
-				if inRecents and isMainLandmark:
-					inRecents = False
-				if isFollowingSectionHeading:
-					inRecents = False
-				if inArchived and isMainLandmark:
-					inArchived = False
 				if buttonDepth:
 					buttonDepth += 1
 				elif role in (Role.BUTTON, Role.LINK):
 					buttonDepth, buttonText, buttonName = 1, [], field.get("name", "")
 					buttonRole = role
-					buttonInHistory = inRecents or inArchived
+					buttonInHistory = sidebar or bool(history.section)
 			elif command == "controlEnd" and buttonDepth:
 				buttonDepth -= 1
 				if buttonDepth == 0:
@@ -3734,26 +2994,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					):
 						usageEvidence.append(historyLabel[:256])
 						usageActionControls.add(accountLabel)
-					if historyLabel.casefold() == "show more":
-						showMoreButtonOrdinal += 1
-						if inRecents and not recentShowMoreButtonOrdinal:
-							recentShowMoreButtonOrdinal = showMoreButtonOrdinal
-					if any(isChatHistoryConversationBoundary(candidate) for candidate in (textLabel, buttonName)):
-						inRecents = inArchived = False
-					isRecentTitle = inRecents and historyLabel and historyLabel.casefold() not in (
-						"recents", "open profile menu", "new chat", "view activity",
-					) and not isChatHistoryInterfaceText(historyLabel)
-					if isRecentTitle:
-						recentItemCount += 1
-						if historyLabel not in recentTitles:
-							recentTitles.append(historyLabel)
-					archivedKey = historyLabel.casefold()
-					if inArchived and historyLabel and archivedKey not in (
-						"archived chats", "close", "cancel", "done", "delete", "unarchive",
-					) and not archivedKey.startswith(("delete ", "unarchive ")) and not isChatHistoryInterfaceText(
-						historyLabel
-					) and historyLabel not in archivedTitles:
-						archivedTitles.append(historyLabel)
 					# Links are collected for history only. A sidebar title or response
 					# citation that starts with "Reading" or "Running" is not activity.
 					if buttonRole != Role.BUTTON or buttonInHistory:
@@ -3774,12 +3014,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if observedMode:
 			self._setConversationMode(observedMode, "mode switch control scan", authoritative=True)
 		scanMode = observedMode or self._conversationMode
-		recentSnapshot = tuple(recentTitles) if recentsSeen else None
-		archivedSnapshot = tuple(archivedTitles) if archivedSeen else None
+		recentSnapshot = tuple(row.title for row in history.recent) if history.seen else None
+		archivedSnapshot = tuple(row.title for row in history.archived) if "archived" in history.seen else None
 		if scanMode in ("claude", "code", "cowork") and recentSnapshot is not None:
-			self._chatHistoryMoreAvailable[scanMode] = bool(recentShowMoreButtonOrdinal)
-			self._recentHistoryShowMoreOrdinals[scanMode] = recentShowMoreButtonOrdinal
-			self._unifiedRecentCounts[scanMode] = recentItemCount
+			self._chatHistoryMoreAvailable[scanMode] = history.more is not None
+			self._recentHistoryMoreEntries[scanMode] = history.more
+			self._unifiedRecentCounts[scanMode] = len(recentSnapshot)
 			self._chatHistoryScanGenerations[scanMode] += 1
 		if scanMode not in ("claude", "code", "cowork") or recentSnapshot is None:
 			self._cacheChatHistoryScan(
@@ -3808,7 +3048,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				self._lastDeferredHistoryLogAt = 0.0
 				self._cacheChatHistoryScan(
 					scanMode,
-					self._modeSpecificRecentChatTitles(scanMode, recentSnapshot),
+					recentSnapshot,
 					archivedSnapshot,
 				)
 			else:
@@ -3853,6 +3093,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# without firing an alert event. End the task here before stale Stop or
 			# progress controls later in this same scan can restart Working feedback.
 			self._applyUsageLimitNotice(usageNotice)
+			return ""
+		if self._usageLimitActive:
 			return ""
 		self._latestUserMessageNumber, submitted = userMessageSubmissionTransition(
 			self._latestUserMessageNumber, latestUserMessageNumber,
@@ -3980,16 +3222,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			conversationDetached = False
 			if self._buffer is not None:
 				conversationDetached = self._detachConversationIfWindowClosed(now)
-			if self._buffer is None and not conversationDetached:
+			if not bufferReady(self._buffer) and not conversationDetached:
 				self._rememberBuffer(api.getFocusObject())
 			if self._busy and self._busyStartedAt and now - self._busyStartedAt >= _settings()["maximumBusyMinutes"] * 60:
 				self._setBusy(False, "maximum activity timeout")
-			if self._buffer:
-				if not self._conversationModeObserved and (
-					not self._lastConversationModeProbeAt
-					or now - self._lastConversationModeProbeAt >= MODE_CONTROL_RETRY_SECONDS
-				):
-					self._queueConversationModeProbe("mode switch UI Automation retry")
+			if bufferReady(self._buffer) and not self._activitySessionCurrent(self._buffer):
+				self._rememberBuffer(api.getFocusObject())
+			if bufferReady(self._buffer) and self._activitySessionCurrent(self._buffer):
 				elapsed = now - self._lastBufferInspectionAt if self._lastBufferInspectionAt else float("inf")
 				promptTyping = bool(
 					self._brailleCompositionActive
@@ -4006,9 +3245,13 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					self._bufferDirty = False
 					self._lastBufferInspectionAt = now
 					try:
-						label = self._latestButtonStatus(
-							self._buffer.makeTextInfo(textInfos.POSITION_ALL),
-						)
+						buffer = self._buffer
+						fields = snapshotFields(self, buffer)
+						if not self._activitySessionCurrent(buffer):
+							raise BufferUnavailable
+						label = self._latestButtonStatus(fields)
+					except BufferUnavailable:
+						self._bufferDirty = True
 					except Exception:
 						self._lastInspectionError = "virtual buffer inspection failed"
 						log.debugWarning(
@@ -4021,6 +3264,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 						self._applyScannedLabel(label, now)
 				else:
 					self._skippedBufferInspectionCount += 1
+			else:
+				return
 			label = self._lastScannedLabel
 			if shouldFinalizeResponseCompletion(
 				self._pendingResponseCompletionAt,
@@ -4037,12 +3282,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				# This is lightweight and internally rate-limited; it must not force a
 				# virtual-buffer traversal merely to maintain background feedback.
 				self._announceBackgroundPulse()
+				self._announceContinuousWorkingClick()
 		except Exception:
 			log.debugWarning("Claude Desktop Access polling housekeeping failed", exc_info=True)
 			self._lastInspectionError = "polling housekeeping failed"
 		finally:
 			if self._timer is not None:
-				self._announceContinuousWorkingClick()
 				if self._timer is pollTimer:
 					delay = pollDelay(self._active, _settings()["idlePollMs"])
 					self._timer = wx.CallLater(delay, self._poll)
@@ -4052,7 +3297,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self, message, category="other", soundCategory=None, priority=None,
 		brailleMessage=None, protectBrailleReading=True,
 	):
-		if self._paused:
+		if self._paused or not self._appFocusState or not _focusedWindow():
 			return False
 		now = time.monotonic()
 		brailleOutput = brailleMessage if brailleMessage is not None else message
@@ -4247,8 +3492,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._speakOnce(message, "commentary", brailleMessage=fullMessage)
 		return True
 
-	@script(description=_("Report current Claude activity or repeat the latest message"))
-	def script_repeatLatestStatus(self, gesture):
+	def _repeatLatestStatus(self):
 		elapsed = time.monotonic() - self._busyStartedAt if self._busyStartedAt else 0
 		agentName = modeDisplayName(self._conversationMode)
 		message = currentActivitySummary(
@@ -4260,28 +3504,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			brailleMessage=self._latestFullMessage or message,
 		)
 
-	@script(description=_("Toggle Minimal and Full Claude announcements"))
-	def script_toggleVerbosity(self, gesture):
+	def _toggleVerbosity(self):
 		conf = _settings()
 		conf["verbosity"] = "minimal" if conf["verbosity"] == "full" else "full"
-		message = _("Claude announcements: {mode}").format(mode=conf["verbosity"])
+		mode = _("minimal") if conf["verbosity"] == "minimal" else _("full")
+		message = _("Claude announcements: {mode}").format(mode=mode)
 		_send(message, conf["speech"], conf["braille"], "other", conf["soundWhenSpeechUnavailable"])
 
-	@script(description=_("Pause or resume Claude announcements"))
-	def script_togglePause(self, gesture):
+	def _togglePause(self):
 		self._paused = not self._paused
 		ui.message(_("Claude announcements paused") if self._paused else _("Claude announcements resumed"))
 
-	@script(description=_("Read the previous Claude announcement"))
-	def script_previousHistory(self, gesture):
+	def _previousHistory(self):
 		self._historyMessage(-1)
 
-	@script(description=_("Read the next Claude announcement"))
-	def script_nextHistory(self, gesture):
+	def _nextHistory(self):
 		self._historyMessage(1)
 
-	@script(description=_("Show Claude announcement history"))
-	def script_showHistory(self, gesture):
+	def _showHistory(self):
 		if not self._speechHistory and not self._brailleHistory:
 			ui.message(_("No activity announcement history is available"))
 			return
@@ -4292,55 +3532,45 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			sections.append(_("Braille history") + "\n" + "\n".join(self._brailleHistory.items()))
 		ui.browseableMessage("\n\n".join(sections), title=_("Claude Desktop Access announcement history"))
 
-	@script(description=_("Clear Claude announcement history"))
-	def script_clearHistory(self, gesture):
+	def _clearHistory(self):
 		self._speechHistory.clear()
 		self._brailleHistory.clear()
 		ui.message(_("Claude announcement history cleared"))
 
-	@script(description=_("Toggle Claude privacy redaction"))
-	def script_togglePrivacy(self, gesture):
+	def _togglePrivacy(self):
 		conf = _settings()
 		conf["redactSensitive"] = not conf["redactSensitive"]
 		ui.message(_("Claude privacy redaction on") if conf["redactSensitive"] else _("Claude privacy redaction off"))
 
-	@script(description=_("Show sanitized Claude Desktop Access diagnostics"))
-	def script_showDiagnostics(self, gesture):
+	def _showDiagnostics(self):
 		ui.browseableMessage(self._diagnosticReport(), title=_("Claude Desktop Access diagnostics"))
 
-	@script(description=_("Copy sanitized Claude Desktop Access diagnostics"))
-	def script_copyDiagnostics(self, gesture):
-		if not wx.TheClipboard.Open():
-			ui.message(_("Could not open the clipboard"))
-			return
-		try:
-			wx.TheClipboard.SetData(wx.TextDataObject(self._diagnosticReport()))
-			wx.TheClipboard.Flush()
-		finally:
-			wx.TheClipboard.Close()
-		ui.message(_("Sanitized Claude diagnostics copied"))
+	def _copyDiagnostics(self):
+		self._copyText(self._diagnosticReport(), _("Sanitized Claude diagnostics copied"))
 
-	@script(description=_("Save a sanitized Claude Desktop Access support report"))
-	def script_saveSupportReport(self, gesture):
+	def _saveSupportReport(self):
 		_saveSupportReport(gui.mainFrame, self._diagnosticReport())
 
-	@script(description=_("Copy latest full Claude progress"))
-	def script_copyLatestFullProgress(self, gesture):
+	def _copyLatestFullProgress(self):
 		if not self._latestFullMessage:
 			ui.message(_("No complete Claude progress message is available"))
 			return
-		if not wx.TheClipboard.Open():
-			ui.message(_("Could not open the clipboard"))
-			return
-		try:
-			wx.TheClipboard.SetData(wx.TextDataObject(self._latestFullMessage))
-			wx.TheClipboard.Flush()
-		finally:
-			wx.TheClipboard.Close()
-		ui.message(_("Latest full Claude progress copied"))
+		self._copyText(self._latestFullMessage, _("Latest full Claude progress copied"))
 
-	@script(description=_("Run Claude Desktop Access compatibility self-test"))
-	def script_runCompatibilitySelfTest(self, gesture):
+	def _copyText(self, text, success):
+		try:
+			if not wx.TheClipboard.Open():
+				ui.message(_("Could not open the clipboard"))
+				return
+			try:
+				copied = wx.TheClipboard.SetData(wx.TextDataObject(text)) and wx.TheClipboard.Flush()
+			finally:
+				wx.TheClipboard.Close()
+		except Exception:
+			copied = False
+		ui.message(success if copied else _("Could not copy to the clipboard"))
+
+	def _runCompatibilitySelfTest(self):
 		checks = [
 			_("Global plugin loaded: yes"),
 			_("Claude monitoring attached: {value}").format(value=_("yes") if self._buffer else _("no")),
@@ -4360,14 +3590,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		]
 		_showBrowseableMessageAtTop("\n".join(checks), _("Claude Desktop Access — compatibility self-test"))
 
-	@script(description=_("Open Claude usage settings"))
-	def script_openUsageStatistics(self, gesture):
-		_openUsageDashboard(_("Opening Claude usage settings"))
-
-	@script(description=_("Open Claude help"))
-	def script_openUsageCredits(self, gesture):
-		wx.LaunchDefaultBrowser("https://support.claude.com/")
-
 	def _showChatHistoryDialog(self, mode):
 		"""Present the settled mode-specific history without starting another expansion."""
 		agentName = modeDisplayName(mode)
@@ -4379,52 +3601,54 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			ui.message(_("{agent} chat history is refreshing. Try again in a moment").format(agent=agentName))
 			log.info("Claude Desktop Access deferred opening unsettled %s chat history", mode)
 			return False
-		recentTitles = self._chatHistoryTitles(mode)
-		archivedTitles, archivedLoaded = self._loadArchivedChatHistory(mode)
-		if not recentTitles and not archivedTitles:
+		context = self._historyContext(mode)
+		result = self._refreshChatHistoryData(context)
+		if result is None:
+			return False
+		recent, archived, archivedLoaded = result
+		if not recent and not archived:
 			ui.message(_("No {agent} chats are cached yet. Wait a moment and try again").format(agent=agentName))
 			return False
 		if self._chatHistoryDialog:
-			if self._chatHistoryDialogMode == mode:
+			if self._historyCurrent(self._chatHistoryDialogContext):
 				self._chatHistoryDialog.Raise()
 				self._chatHistoryDialog.search.SetFocus()
 				return True
 			self._chatHistoryDialog.Close()
+		if not self._historyCurrent(context):
+			return False
+		self._pendingChatHistoryAction = None
 		gui.mainFrame.prePopup()
 		try:
 			self._chatHistoryDialog = ChatHistoryDialog(
-				gui.mainFrame, mode, agentName, recentTitles, archivedTitles, archivedLoaded,
-				lambda: self._refreshChatHistoryData(mode),
-				self._queueChatHistoryAction, self._chatHistoryClosed,
+				gui.mainFrame, agentName, recent, archived, archivedLoaded,
+				lambda: self._refreshChatHistoryData(context, dialog=True),
+				lambda entry, action: self._queueChatHistoryAction(entry, action, context), self._chatHistoryClosed,
 			)
-			self._chatHistoryDialogMode = mode
+			self._chatHistoryDialogContext = context
 			self._chatHistoryDialog.Show()
 		except Exception:
 			self._chatHistoryDialog = None
+			self._chatHistoryDialogContext = None
 			gui.mainFrame.postPopup()
 			raise
 		log.info(
 			"Claude Desktop Access displayed %d recent and %d archived %s chats",
-			len(recentTitles), len(archivedTitles), mode,
+			len(recent), len(archived), mode,
 		)
 		return True
 
-	@script(description=_("Open searchable and arrow-navigable Claude chat history"))
-	def script_openChatHistory(self, gesture):
+	def _openChatHistory(self):
 		"""Expand native Recents, then show searchable Recent and Archived lists."""
 		focus = api.getFocusObject()
 		if not _isClaudeObject(focus):
 			ui.message(_("Move to Claude before opening chat history"))
 			return
 		try:
-			self._rememberBuffer(focus)
-			if not self._conversationModeObserved:
-				self._queueConversationModeProbe("history mode verification")
-				ui.message(_("Claude mode is being detected. Try history again in a moment"))
-				return
+			buffer = self._rememberBuffer(focus)
 			mode = self._conversationMode
 			agentName = modeDisplayName(mode)
-			if not self._buffer or mode not in ("claude", "code", "cowork"):
+			if not bufferReady(buffer) or not self._conversationModeObserved or mode not in ("claude", "code", "cowork"):
 				ui.message(_("Chat history is not available in the current view"))
 				return
 			if self._pendingChatHistoryExpansion:
@@ -4485,12 +3709,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def event_nameChange(self, obj, nextHandler):
 		nextHandler()
 		try:
-			self._noteEmbeddedBrowserDocument(obj)
 			self._rememberBuffer(obj)
 			self._schedulePopupDialogFocus(obj)
 			if self._announceUsageLimit(obj):
 				return
-			self._announceEmbeddedBrowserProgress(obj)
+			self._observeEmbeddedBrowserLoad(obj)
 			statusHandled = self._announceStatus(obj)
 			if getattr(obj, "role", None) == Role.BUTTON and self._eventUsesConversationBuffer(obj):
 				self._schedulePoll(requestInspection=not statusHandled)
@@ -4509,7 +3732,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			elif submitted:
 				self._promptTypingUntil = 0.0
 			pluginHandled = self._announcePluginInstallProgress(obj)
-			self._announceEmbeddedBrowserProgress(obj)
+			self._observeEmbeddedBrowserLoad(obj)
 			statusHandled = self._announceStatus(obj)
 			if submitted or (
 				getattr(obj, "role", None) == Role.BUTTON and self._eventUsesConversationBuffer(obj)
@@ -4525,11 +3748,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				self._schedulePoll(requestInspection=True)
 			if self._announceUsageLimit(obj):
 				return
-			self._updateEmbeddedBrowserDocumentBusyState(obj)
+			self._observeEmbeddedBrowserLoad(obj)
 		except Exception:
 			log.debugWarning("Claude Desktop Access state-change handling failed", exc_info=True)
 
 	def event_liveRegionChange(self, obj, nextHandler):
+		if not self._appFocusState or not _isClaudeObject(obj) or not foregroundWindowFor(obj):
+			nextHandler()
+			return
 		suppressNative = False
 		text = ""
 		limitHandled = False
@@ -4577,12 +3803,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		try:
 			if self._observeConversationModeControl(obj, "mode switch show event"):
 				self._schedulePoll(requestInspection=True)
-			self._noteEmbeddedBrowserDocument(obj, force=True)
 			self._schedulePopupDialogFocus(obj)
 			if self._announceUsageLimit(obj):
 				return
 			pluginHandled = self._announcePluginInstallProgress(obj)
-			self._announceEmbeddedBrowserProgress(obj)
+			self._observeEmbeddedBrowserLoad(obj)
 			statusHandled = self._announceStatus(obj)
 			if getattr(obj, "role", None) == Role.BUTTON and self._eventUsesConversationBuffer(obj):
 				self._schedulePoll(requestInspection=not (pluginHandled or statusHandled))

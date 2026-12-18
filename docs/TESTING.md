@@ -8,6 +8,13 @@ Automated scope: inherited output/state/parsing/privacy behavior; synthetic Clau
 
 Release acceptance after beta feedback: verify free-account chat on stable NVDA 2026.2, typing and Braille protection, no cross-application interception, canceled/failed requests, app restart, and reported supported paid workflows. Keep unsupported features clearly identified.
 
+## Unreleased changes
+
+- In a temporary profile, open Input Gestures from Claude. Check the default shortcuts and assign each of the 14 other commands in turn. Verify NVDA+Alt+H assigned to chat history. Reload NVDA, test an older profile with global bindings and check that the add-on leaves personal gestures unchanged.
+- In Notepad and in a browser on claude.ai, verify that the commands disappear from Input Gestures and ordinary key behavior is preserved. Repeat after minimizing and closing Claude. Switch to a different Claude window between the key and its action. Check for unexpected speech, focus, clipboard or configuration changes.
+- On French Canadian, French and US keyboards, test navigation with the grave accent. If it is a dead key, check NVDA+Alt+N with NVDA+1 before assigning it. Check desktop and laptop layouts.
+- If an embedded page is available, put focus in it and reload. Check that the start and end announcements follow that page. Keep a second page idle while the first is loading, pause announcements, switch windows and leave the page. A different page or an elapsed delay must never trigger completion.
+
 ## 2026.2.2 retest
 
 - Finish a chat response with Read aloud visible: no false Reading finished announcement.

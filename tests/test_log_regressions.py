@@ -5,11 +5,11 @@ The surrounding field trees are synthetic reproductions, not captured UI trees.
 """
 import ast
 import re
-from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
 from test_claude import core, adapter, field, END, PLUGIN
+from test_task_progress import activityFields, host
 
 
 def scanner():
@@ -17,7 +17,8 @@ def scanner():
 	roles = SimpleNamespace(**{name: name for name in ("BUTTON", "LINK", "LANDMARK", "HEADING", "TAB")})
 	env = {name: value for name, value in vars(core).items() if not name.startswith("__")}
 	env.update({
-		"re": re, "Role": roles, "State": SimpleNamespace(SELECTED="selected"),
+		"LegacyHistoryScan": host.LegacyHistoryScan,
+		"activityFields": activityFields, "re": re, "Role": roles, "State": SimpleNamespace(SELECTED="selected"),
 		"modeFromTab": adapter.modeFromTab, "time": SimpleNamespace(monotonic=lambda: clock.value),
 		"_": lambda text: text, "_settings": lambda: {"diagnosticLogging": False},
 		"log": SimpleNamespace(info=lambda *a, **k: None, debug=lambda *a, **k: None),
@@ -26,7 +27,7 @@ def scanner():
 		"CHAT_HISTORY_RETRY_MILLISECONDS": 300,
 	})
 	tree = ast.parse((PLUGIN / "__init__.py").read_text(encoding="utf-8"))
-	names = {"_latestButtonStatus", "_cacheChatHistoryScan", "_modeSpecificRecentChatTitles", "_queueResponseCompletion"}
+	names = {"_latestButtonStatus", "_cacheChatHistoryScan", "_queueResponseCompletion"}
 	nodes = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in names]
 	exec(compile(ast.Module(body=nodes, type_ignores=[]), "plugin scanner", "exec"), env)
 	Harness = type("Harness", (), {name: env[name] for name in names})
@@ -34,6 +35,7 @@ def scanner():
 	h._conversationMode = "claude"
 	h._conversationModeChangedAt = 1.0
 	h._busy = False
+	h._usageLimitActive = False
 	h._stopControlVisible = False
 	h._pendingResponseCompletionAt = 0.0
 	h._promptHadText = False
@@ -43,8 +45,7 @@ def scanner():
 	h._responseMarkerInitialized = False
 	h._lastDeferredHistoryLog = ()
 	h._lastDeferredHistoryLogAt = 0.0
-	h._recentClassificationSummaries = {}
-	for name, value in (("_chatHistoryMoreAvailable", False), ("_recentHistoryShowMoreOrdinals", 0), ("_unifiedRecentCounts", 0), ("_chatHistoryScanGenerations", 0), ("_chatHistoryCaches", ()), ("_chatHistoryCacheCurrent", False), ("_pendingChatHistorySnapshots", None), ("_pendingChatHistorySnapshotAt", 0.0), ("_archivedChatHistoryCaches", ()), ("_archivedChatHistoryLoaded", False)):
+	for name, value in (("_chatHistoryMoreAvailable", False), ("_recentHistoryMoreEntries", None), ("_unifiedRecentCounts", 0), ("_chatHistoryScanGenerations", 0), ("_chatHistoryCaches", ()), ("_chatHistoryCacheCurrent", False), ("_pendingChatHistorySnapshots", None), ("_pendingChatHistorySnapshotAt", 0.0), ("_archivedChatHistoryCaches", ()), ("_archivedChatHistoryLoaded", False)):
 		setattr(h, name, dict.fromkeys(("claude", "code", "cowork"), value))
 	h.scheduled = []
 	h._schedulePoll = lambda **kwargs: h.scheduled.append(kwargs)
@@ -52,7 +53,7 @@ def scanner():
 		h._busy = True
 	h._beginPromptSubmission = begin
 	h._setConversationMode = lambda *args, **kwargs: None
-	h.scan = lambda fields: h._latestButtonStatus(SimpleNamespace(getTextWithFields=lambda: fields))
+	h.scan = h._latestButtonStatus
 	return h, clock
 
 
@@ -75,6 +76,19 @@ class LogRegressions(unittest.TestCase):
 	def test_sidebar_button_title_does_not_become_activity(self):
 		h, _ = scanner()
 		self.assertEqual("", h.scan(["Recents", field("BUTTON", "Running a marathon"), END]))
+
+	def test_foreign_activity_is_rejected_by_structure_in_any_language(self):
+		for container in (
+			field("SECTION", "Récents", **{"IAccessible2::attribute_class": "dframe-sidebar"}),
+			field("SECTION", "履歴", landmark="navigation"), field("DOCUMENT", "Artifact"),
+		):
+			h, _ = scanner()
+			self.assertEqual("", h.scan([
+				field("DOCUMENT"), container, field("BUTTON", "Stop"), END,
+				field("BUTTON", "Running tests"), END, "Response complete", END, END,
+			]))
+			self.assertFalse(h._busy)
+			self.assertFalse(h._pendingResponseCompletionAt)
 
 	def test_main_landmark_ends_history_even_on_a_generic_section_role(self):
 		h, _ = scanner()

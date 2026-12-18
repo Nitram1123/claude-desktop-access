@@ -1,12 +1,8 @@
 import importlib.util
 import ast
-import json
 import math
-import os
 from pathlib import Path
-import re
 import struct
-import sys
 import tempfile
 import unittest
 import wave
@@ -24,8 +20,6 @@ AUDIT_PATH = PROJECT_ROOT / "tools" / "audit_addon.py"
 BUILD_PATH = PROJECT_ROOT / "tools" / "build_addon.py"
 RELEASE_WORKFLOW_PATH = PROJECT_ROOT / ".github" / "workflows" / "release.yml"
 TRANSLATION_TEMPLATE_PATH = PROJECT_ROOT / "locale" / "claudeDesktopAccess.pot"
-BROWSER_ACCESS_PATH = CORE_PATH.parent / "browserAccess.py"
-BROWSER_NAVIGATOR_DIALOG_PATH = CORE_PATH.parent / "browserNavigatorDialog.py"
 CLAUDE_APP_MODULE_PATH = PROJECT_ROOT / "appModules" / "claude.py"
 CODE_APP_MODULE_PATH = PROJECT_ROOT / "appModules" / "code.py"
 SPEC = importlib.util.spec_from_file_location("code_status_core", CORE_PATH)
@@ -37,9 +31,6 @@ STORE_SPEC.loader.exec_module(storeMetadata)
 BUILD_SPEC = importlib.util.spec_from_file_location("code_package_builder", BUILD_PATH)
 packageBuilder = importlib.util.module_from_spec(BUILD_SPEC)
 BUILD_SPEC.loader.exec_module(packageBuilder)
-BROWSER_ACCESS_SPEC = importlib.util.spec_from_file_location("code_browser_access", BROWSER_ACCESS_PATH)
-browserAccess = importlib.util.module_from_spec(BROWSER_ACCESS_SPEC)
-BROWSER_ACCESS_SPEC.loader.exec_module(browserAccess)
 AnnouncementHistory = core.AnnouncementHistory
 firstStatusLabel = core.firstStatusLabel
 statusMessage = core.statusMessage
@@ -116,127 +107,12 @@ usageLimitNotice = core.usageLimitNotice
 pluginInstallProgress = core.pluginInstallProgress
 currentActivitySummary = core.currentActivitySummary
 backgroundActivityName = core.backgroundActivityName
-looksLikeCodeConversation = core.looksLikeCodeConversation
-looksLikeBlankCodeConversation = core.looksLikeBlankCodeConversation
 pendingChatTitle = core.pendingChatTitle
 pluginProgressBusyTransition = core.pluginProgressBusyTransition
 supersedesResponseCompletionCandidate = core.supersedesResponseCompletionCandidate
 
 
 class StatusMessageTests(unittest.TestCase):
-
-	def test_embedded_browser_accessibility_classification_is_conservative(self):
-		self.assertTrue(browserAccess.isEmbeddedBrowserContainerText("Browser", ""))
-		self.assertTrue(browserAccess.isEmbeddedBrowserContainerText("", "WebView preview"))
-		self.assertFalse(browserAccess.isEmbeddedBrowserContainerText("Code", "main conversation"))
-		self.assertTrue(browserAccess.isEmbeddedBrowserContainerRole("pane"))
-		self.assertFalse(browserAccess.isEmbeddedBrowserContainerRole("button"))
-		self.assertFalse(browserAccess.isEmbeddedBrowserContainerRole("menu"))
-		self.assertFalse(browserAccess.isEmbeddedBrowserDocumentStructure("menu", "document"))
-		self.assertTrue(browserAccess.isEmbeddedBrowserDocumentStructure("heading", "document", "document"))
-		self.assertEqual("back", browserAccess.embeddedBrowserControlKind("Go back", "button"))
-		self.assertEqual("address", browserAccess.embeddedBrowserControlKind("Address and search bar", "edit"))
-		self.assertEqual("content", browserAccess.embeddedBrowserControlKind("Example page", "document"))
-		self.assertEqual("", browserAccess.embeddedBrowserControlKind("Approve permission", "button"))
-		self.assertEqual("Example page", browserAccess.embeddedBrowserTitle("  Example   page  "))
-		self.assertEqual("", browserAccess.embeddedBrowserTitle("Embedded browser"))
-		self.assertEqual("", browserAccess.browserNavigatorCategory("document", "content"))
-
-	def test_browser_navigator_safe_address_summary_and_snapshot_helpers(self):
-		self.assertEqual(
-			"https://example.com/account?secret=one#section",
-			browserAccess.browserPageAddress(
-				"Address: https://example.com/account?secret=one#section",
-			),
-		)
-		self.assertEqual("http://localhost:3000/page", browserAccess.browserPageAddress(
-			"http://localhost:3000/page",
-		))
-		self.assertEqual("", browserAccess.browserPageAddress(
-			"javascript:alert(1)", "data:text/html,private",
-		))
-		self.assertEqual("example.com", browserAccess.browserAddressDomain(
-			"https://user:password@example.com/account?secret=one#section",
-		))
-		self.assertEqual(
-			"account|example.com/account",
-			browserAccess.browserPageIdentity(
-				"Account", "https://user:password@example.com/account?secret=one#section",
-			),
-		)
-		self.assertEqual("account|localhost:3000/page", browserAccess.browserPageIdentity(
-			"Account", "http://localhost:3000/page?secret=one",
-		))
-		self.assertEqual("", browserAccess.browserPageIdentity("", ""))
-		items = (
-			{"category": "headings"}, {"category": "links"},
-			{"category": "links"}, {"category": "formFields"},
-		)
-		summary = browserAccess.browserPageSummary(
-			"Account", "https://example.com/private?token=secret", items, 70, True,
-		)
-		self.assertIn("Domain: example.com", summary)
-		self.assertIn("1 headings", summary)
-		self.assertIn("2 links", summary)
-		self.assertIn("loading, 70 percent", summary)
-		self.assertIn("scan limit reached", summary)
-		self.assertNotIn("token", summary)
-		snapshot = browserAccess.browserSnapshotText(
-			"Account", "https://example.com/private?token=secret",
-			("Welcome", "Welcome", "Sign in, button"), True,
-		)
-		self.assertEqual(1, snapshot.count("Welcome"))
-		self.assertIn("Domain: example.com", snapshot)
-		self.assertNotIn("token", snapshot)
-		self.assertIn("safe scan limit", snapshot)
-
-	def test_browser_navigator_categories_labels_and_search(self):
-		self.assertEqual("headings", browserAccess.browserNavigatorCategory("heading"))
-		self.assertEqual("landmarks", browserAccess.browserNavigatorCategory("navigation"))
-		self.assertEqual("links", browserAccess.browserNavigatorCategory("link"))
-		self.assertEqual("buttons", browserAccess.browserNavigatorCategory("button"))
-		self.assertEqual("formFields", browserAccess.browserNavigatorCategory("edit"))
-		self.assertEqual("tables", browserAccess.browserNavigatorCategory("table"))
-		self.assertEqual("controls", browserAccess.browserNavigatorCategory("button", "reload"))
-		label = browserAccess.browserNavigatorItemLabel(
-			"headings", "Account settings", "heading", level=2, states=("expanded",),
-		)
-		self.assertEqual("Account settings, heading level 2, expanded", label)
-		item = {"category": "headings", "label": label}
-		self.assertTrue(browserAccess.browserNavigatorMatches(item, "all", "ACCOUNT"))
-		self.assertTrue(browserAccess.browserNavigatorMatches(item, "headings", "level 2"))
-		self.assertFalse(browserAccess.browserNavigatorMatches(item, "links", "account"))
-		self.assertNotEqual(
-			browserAccess.browserNavigatorSignature("links", "link", "Learn more"),
-			browserAccess.browserNavigatorSignature("links", "link", "Learn more", 2),
-		)
-		longName = "A" * 900
-		secondLongSignature = browserAccess.browserNavigatorSignature("links", "link", longName, 2)
-		self.assertLessEqual(len(secondLongSignature), 600)
-		self.assertTrue(secondLongSignature.endswith("|2"))
-
-
-
-
-
-
-
-
-
-	def test_embedded_browser_progress_is_bucketed_and_scoped(self):
-		self.assertEqual(
-			("loading page", 47, 40),
-			browserAccess.embeddedBrowserProgress("Loading page", "47%"),
-		)
-		self.assertEqual(
-			("loading page", 100, 100),
-			browserAccess.embeddedBrowserProgress("Loading page", "100 percent"),
-		)
-		self.assertEqual(("loading page", None, None), browserAccess.embeddedBrowserProgress("Loading page"))
-		self.assertEqual(("loading page", 5, 10), browserAccess.embeddedBrowserProgress("Loading page", "5"))
-		self.assertIsNone(browserAccess.embeddedBrowserProgress("Downloading model"))
-
-
 
 	def test_package_builder_normalizes_text_but_preserves_binary_data(self):
 		with tempfile.TemporaryDirectory() as tempDir:
@@ -256,7 +132,8 @@ class StatusMessageTests(unittest.TestCase):
 		self.assertIn("appModules/claude.py", paths)
 		self.assertNotIn("appModules/code.py", paths)
 		self.assertEqual(51, sum(path.endswith(".wav") for path in paths))
-		self.assertIn("globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py", paths)
+		self.assertIn("globalPlugins/claudeDesktopAccess/browserAccess.py", paths)
+		self.assertNotIn("globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py", paths)
 		self.assertFalse(any(path.startswith("globalPlugins/claudeDesktopAccess/sounds/") and path.count("/") == 3 for path in paths))
 		self.assertFalse(any(path.endswith(".pot") for path in paths))
 
@@ -453,19 +330,6 @@ class StatusMessageTests(unittest.TestCase):
 		self.assertEqual("Command", backgroundActivityName("command", "Running command"))
 		self.assertEqual("Checking files", backgroundActivityName("command", "Reading file core.py"))
 		self.assertEqual("File operations", backgroundActivityName("file", ""))
-
-	def test_conversation_detection_excludes_settings_documents(self):
-		self.assertTrue(looksLikeCodeConversation("Main landmark Reply to Claude multiline edit"))
-		self.assertTrue(looksLikeCodeConversation("Ask Claude"))
-		self.assertTrue(looksLikeCodeConversation("Message Claude"))
-		self.assertTrue(looksLikeCodeConversation("Send a message"))
-		self.assertFalse(looksLikeCodeConversation("Settings Account Archived chats"))
-
-	def test_blank_chat_detection_ignores_existing_conversation_buffer_refreshes(self):
-		self.assertTrue(looksLikeBlankCodeConversation("Main landmark Reply to Claude New chat"))
-		self.assertFalse(looksLikeBlankCodeConversation("Reply to Claude User message 3 Response complete: done"))
-		self.assertFalse(looksLikeBlankCodeConversation("Reply to Claude Claude said: existing answer"))
-		self.assertFalse(looksLikeBlankCodeConversation("Settings General Archived chats"))
 
 	def test_chat_history_snapshot_requires_settle_and_confirmation(self):
 		self.assertEqual(

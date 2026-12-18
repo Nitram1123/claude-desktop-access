@@ -6,71 +6,63 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Generated-By: tools/extract_messages.py\n"
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3931
+#: globalPlugins/claudeDesktopAccess/__init__.py:3173
 msgid " Complete command available with Copy latest full Claude progress."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:66 globalPlugins/claudeDesktopAccess/claudeNavigator.py:33
+#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:33
 msgid "&Activate item"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:616
+#: globalPlugins/claudeDesktopAccess/__init__.py:599
 msgid "&Claude help and account information"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:79
-msgid "&Copy address"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:493
+#: globalPlugins/claudeDesktopAccess/__init__.py:476
 msgid "&Delay before repeating Working sounds (milliseconds):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:551
+#: globalPlugins/claudeDesktopAccess/__init__.py:534
 msgid "&Enable this activity category"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:624
+#: globalPlugins/claudeDesktopAccess/__init__.py:607
 msgid "&Export add-on settings…"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:427
+#: globalPlugins/claudeDesktopAccess/__init__.py:410
 msgid "&Full speech profile:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:626
+#: globalPlugins/claudeDesktopAccess/__init__.py:609
 msgid "&Import add-on settings…"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:436
+#: globalPlugins/claudeDesktopAccess/__init__.py:419
 msgid "&Minimal speech profile:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:65 globalPlugins/claudeDesktopAccess/claudeNavigator.py:33
+#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:33
 msgid "&Move to item"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:614
+#: globalPlugins/claudeDesktopAccess/__init__.py:597
 msgid "&Open Claude usage settings"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:418
+#: globalPlugins/claudeDesktopAccess/__init__.py:401
 msgid "&Redact likely secrets and personal path names in Full mode"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:40
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:38
 msgid "&Refresh chat lists"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:77
-msgid "&Refresh page items"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:466
+#: globalPlugins/claudeDesktopAccess/__init__.py:449
 msgid "&Reset speech profile settings"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:574
+#: globalPlugins/claudeDesktopAccess/__init__.py:557
 msgid "&Restore built-in announcement"
 msgstr ""
 
@@ -78,283 +70,211 @@ msgstr ""
 msgid "&Search modes, artifacts and attachments:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:172
-msgid "; safe scan limit reached"
+#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:59
+msgid "1 item. Enter moves to the selected item."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:76
-msgid "Accessible &snapshot"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:210
-msgid "Activate item"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3078
-msgid "Activated {item}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:547
+#: globalPlugins/claudeDesktopAccess/__init__.py:530
 msgid "Activity &category:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3378 globalPlugins/claudeDesktopAccess/__init__.py:90
+#: globalPlugins/claudeDesktopAccess/__init__.py:114 globalPlugins/claudeDesktopAccess/__init__.py:2599 globalPlugins/claudeDesktopAccess/__init__.py:2672
 msgid "Activity monitoring active"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:91
+#: globalPlugins/claudeDesktopAccess/__init__.py:115
 msgid "Activity monitoring inactive"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:509
+#: globalPlugins/claudeDesktopAccess/__init__.py:492
 msgid "Activity Output"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:252 globalPlugins/claudeDesktopAccess/browserAccess.py:289
-msgid "address unavailable"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:593
+#: globalPlugins/claudeDesktopAccess/__init__.py:576
 msgid "Advanced"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:544
+#: globalPlugins/claudeDesktopAccess/__init__.py:527
 msgid "all enabled channels"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:554
+#: globalPlugins/claudeDesktopAccess/__init__.py:537
 msgid "All enabled channels"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:17
-msgid "All items"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:463
+#: globalPlugins/claudeDesktopAccess/__init__.py:446
 msgid "Allow &urgent permission and failure announcements to interrupt current speech"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:522
+#: globalPlugins/claudeDesktopAccess/__init__.py:505
 msgid "Announce a recurring background progress &pulse"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:589
+#: globalPlugins/claudeDesktopAccess/__init__.py:572
 msgid "Announce when embedded browser pages start and finish &loading"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:410
+#: globalPlugins/claudeDesktopAccess/__init__.py:393
 msgid "Announcement &detail:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:571
+#: globalPlugins/claudeDesktopAccess/__init__.py:554
 msgid "Announcement &text (blank uses built-in):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4351
+#: globalPlugins/claudeDesktopAccess/__init__.py:3581
 msgid "Archived chats cached: {count}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:32
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:31
 msgid "Archived chats:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:576
+#: globalPlugins/claudeDesktopAccess/__init__.py:1522
+msgid "Artifact"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:1522
+msgid "Attachment"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:559
 msgid "Available placeholders: {message}, {activity}, {seconds}, and {duration}."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:514
+#: globalPlugins/claudeDesktopAccess/__init__.py:497
 msgid "Background progress &interval (seconds):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:84
+#: globalPlugins/claudeDesktopAccess/__init__.py:108
 msgid "Background progress one"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:85
+#: globalPlugins/claudeDesktopAccess/__init__.py:109
 msgid "Background progress two"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:439
+#: globalPlugins/claudeDesktopAccess/__init__.py:422
 msgid "Balanced — concise activity changes and results"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1478
+#: globalPlugins/claudeDesktopAccess/__init__.py:1384
 msgid "Beta: live validation ongoing\nNVDA: {nvdaVersion}\nVersion: {version}\nVerbosity: {verbosity}\nFull speech profile: {profile}\nMinimal speech profile: {minimalProfile}\nBraille detail: {brailleDetail}\nSound style: {style}\nClick volume: {volume}\nMonitoring attached: {attached}\nBackground state: {state}\nPaused: {paused}\nActive category: {category}\nLast state reason: {reason}\nLast submission signal: {signal}\nClaude document switches: {switches}\nFull buffer inspections: {inspections}\nLightweight ticks without inspection: {skipped}\nPrompt typing protection: {typingProtection}\nPreserved Braille compositions: {braillePreserved}\nSuppressed disruptive conversation updates: {conversationUpdates}\nLast inspection error: {error}\nEmbedded browser focus detected: {browserFocused}\nNative browser interaction: yes\nEmbedded browser loading announcements: {browserProgress}\nSpeech history entries: {speechHistory}\nBraille history entries: {brailleHistory}\nRecent chats cached: {recent}\nArchived chats cached: {archived}\nConfiguration repairs this session: {repairs}\nSupported applications: {apps}\nSpeech: {speech}\nBraille: {braille}\nStable conversation reading: {protectBraille}\nUrgent speech interruption: {interrupt}\nProgress sounds: {sounds}\nCategory output routing:\n{routing}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:454
+#: globalPlugins/claudeDesktopAccess/__init__.py:437
 msgid "Braille &detail:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4348
+#: globalPlugins/claudeDesktopAccess/__init__.py:3578
 msgid "Braille enabled: {value}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4292
+#: globalPlugins/claudeDesktopAccess/__init__.py:3532
 msgid "Braille history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:544
+#: globalPlugins/claudeDesktopAccess/__init__.py:527
 msgid "braille only"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:554
+#: globalPlugins/claudeDesktopAccess/__init__.py:537
 msgid "Braille only"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:584
+#: globalPlugins/claudeDesktopAccess/__init__.py:567
 msgid "Browser Access"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:180
-msgid "browser control"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:18
-msgid "Browser controls"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3023
-msgid "Browser Navigator page information is no longer available"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2990
-msgid "Browser Navigator refreshed"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3119
-msgid "Browser page address copied"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:254
-msgid "Browser page: {title}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:81
+#: globalPlugins/claudeDesktopAccess/__init__.py:105
 msgid "Build and test"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:531
+#: globalPlugins/claudeDesktopAccess/__init__.py:514
 msgid "Builds, compilation, and tests"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:184
-msgid "button"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:22
-msgid "Buttons"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2245
-msgid "Chat action opened"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4443
+#: globalPlugins/claudeDesktopAccess/__init__.py:3667
 msgid "Chat history could not be opened"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4428
+#: globalPlugins/claudeDesktopAccess/__init__.py:3652
 msgid "Chat history is not available in the current view"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3359
-msgid "Chat opened: {title}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:192
-msgid "checked"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:1471 globalPlugins/claudeDesktopAccess/__init__.py:1559
+#: globalPlugins/claudeDesktopAccess/__init__.py:1377
 msgid "Claude"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4299
+#: globalPlugins/claudeDesktopAccess/__init__.py:3538
 msgid "Claude announcement history cleared"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4273
+#: globalPlugins/claudeDesktopAccess/__init__.py:3516
 msgid "Claude announcements paused"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4273
+#: globalPlugins/claudeDesktopAccess/__init__.py:3516
 msgid "Claude announcements resumed"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4267
+#: globalPlugins/claudeDesktopAccess/__init__.py:3511
 msgid "Claude announcements: {mode}"
 msgstr ""
 
-#: appModules/claude.py:73 globalPlugins/claudeDesktopAccess/__init__.py:1031 globalPlugins/claudeDesktopAccess/__init__.py:391
+#: appModules/claude.py:76 globalPlugins/claudeDesktopAccess/__init__.py:374 globalPlugins/claudeDesktopAccess/__init__.py:984
 msgid "Claude Desktop Access"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:53
+#: globalPlugins/claudeDesktopAccess/__init__.py:77
 msgid "Claude Desktop Access 2026.2.2 — beta bug fixes\n\n• Read aloud and ordinary links or sidebar titles no longer count as activity.\n• Completed tool output no longer prevents the response-completion settling timer from starting.\n• When generation resumes, completion waits for a fresh quiet interval.\n• Unchanged chat history no longer schedules repeated confirmation scans.\nThis update targets stable NVDA 2026.2. Live beta testing remains ongoing."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4293
+#: globalPlugins/claudeDesktopAccess/__init__.py:3533
 msgid "Claude Desktop Access announcement history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4309
+#: globalPlugins/claudeDesktopAccess/__init__.py:3546
 msgid "Claude Desktop Access diagnostics"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:749
+#: globalPlugins/claudeDesktopAccess/__init__.py:732
 msgid "Claude Desktop Access is not currently running"
 msgstr ""
 
-#: appModules/claude.py:101
+#: appModules/claude.py:140
 msgid "Claude Desktop Access is not ready"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:363
+#: globalPlugins/claudeDesktopAccess/__init__.py:346
 msgid "Claude Desktop Access sanitized support report\nGenerated: {generated}\nNVDA version: {nvdaVersion}\n\n{report}\n"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:769
+#: globalPlugins/claudeDesktopAccess/__init__.py:752
 msgid "Claude Desktop Access settings exported"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4361
+#: globalPlugins/claudeDesktopAccess/__init__.py:3591
 msgid "Claude Desktop Access — compatibility self-test"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:744
+#: globalPlugins/claudeDesktopAccess/__init__.py:727
 msgid "Claude Desktop Access — complete release history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:733
+#: globalPlugins/claudeDesktopAccess/__init__.py:716
 msgid "Claude Desktop Access — current release notes"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1317
+#: globalPlugins/claudeDesktopAccess/__init__.py:1213
 msgid "Claude Desktop Access — what's new"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2961
-msgid "Claude did not expose an accessible embedded-browser page"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3105
-msgid "Claude embedded browser — accessible snapshot"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:1587
-msgid "Claude has not exposed a conversation document. Try browse mode, then try again."
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:68
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:66
 msgid "Claude has not exposed archived chats in this view. This beta reads only accessible native controls."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4423
-msgid "Claude mode is being detected. Try history again in a moment"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4346
+#: globalPlugins/claudeDesktopAccess/__init__.py:3576
 msgid "Claude monitoring attached: {value}"
 msgstr ""
 
@@ -362,1139 +282,867 @@ msgstr ""
 msgid "Claude navigation"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4305
+#: globalPlugins/claudeDesktopAccess/__init__.py:3543
 msgid "Claude privacy redaction off"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4305
+#: globalPlugins/claudeDesktopAccess/__init__.py:3543
 msgid "Claude privacy redaction on"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:387
+#: globalPlugins/claudeDesktopAccess/__init__.py:370
 msgid "Claude usage settings could not be opened"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4295
+#: globalPlugins/claudeDesktopAccess/__init__.py:1481
+msgid "Claude's interface is not ready. Wait for it to finish loading, then try again."
+msgstr ""
+
+#: appModules/claude.py:221
 msgid "Clear Claude announcement history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:480
+#: globalPlugins/claudeDesktopAccess/__init__.py:463
 msgid "Click volume (&Z):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:476
+#: globalPlugins/claudeDesktopAccess/__init__.py:459
 msgid "Clicks — soft percussive earcons"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:90 globalPlugins/claudeDesktopAccess/claudeNavigator.py:37
+#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:37
 msgid "Close"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1559
-msgid "Code"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:192
-msgid "collapsed"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:78
+#: globalPlugins/claudeDesktopAccess/__init__.py:102
 msgid "Command"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:445
+#: globalPlugins/claudeDesktopAccess/__init__.py:428
 msgid "Command &punctuation for speech:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:87
+#: globalPlugins/claudeDesktopAccess/__init__.py:111
 msgid "Command failed"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:86
+#: globalPlugins/claudeDesktopAccess/__init__.py:110
 msgid "Command finished"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:85
+#: globalPlugins/claudeDesktopAccess/__init__.py:109
 msgid "Command still running, 10 seconds"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:84
+#: globalPlugins/claudeDesktopAccess/__init__.py:108
 msgid "Command still running, 5 seconds"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:528
+#: globalPlugins/claudeDesktopAccess/__init__.py:511
 msgid "Commands"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:83
+#: globalPlugins/claudeDesktopAccess/__init__.py:107
 msgid "Commentary"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:86
+#: globalPlugins/claudeDesktopAccess/__init__.py:110
 msgid "Completion"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:533
+#: globalPlugins/claudeDesktopAccess/__init__.py:516
 msgid "Completions and failures"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:455
-msgid "Concise"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:510
-msgid "Configure background timing, then choose each activity category to review its enabled state and output route."
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4327
-msgid "Copy latest full Claude progress"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:214
-msgid "Copy page address"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4311
-msgid "Copy sanitized Claude Desktop Access diagnostics"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3112 globalPlugins/claudeDesktopAccess/__init__.py:4314 globalPlugins/claudeDesktopAccess/__init__.py:4333
-msgid "Could not open the clipboard"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:430
-msgid "Developer — complete normalized commands and progress"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:631
-msgid "disabled"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:255 globalPlugins/claudeDesktopAccess/browserAccess.py:300
-msgid "Domain: {domain}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:80
-msgid "Editing file"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4356
-msgid "Embedded browser focus detected: {value}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4353
-msgid "Embedded browser loading announcements: {value}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:32
-msgid "Embedded Browser Navigator"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2955
-msgid "Embedded-browser page information could not be presented"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:416
-msgid "Enable &braille flash messages"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:415
-msgid "Enable &speech announcements"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:603
-msgid "Enable sanitized dia&gnostic logging"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:631
-msgid "enabled"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2200
-msgid "Ending voice mode"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:446
-msgid "Enhanced — speak pipes and redirects naturally"
+#: globalPlugins/claudeDesktopAccess/__init__.py:1523
+msgid "Composer"
 msgstr ""
 
 #: globalPlugins/claudeDesktopAccess/__init__.py:438
+msgid "Concise"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:493
+msgid "Configure background timing, then choose each activity category to review its enabled state and output route."
+msgstr ""
+
+#: appModules/claude.py:241
+msgid "Copy latest full Claude progress"
+msgstr ""
+
+#: appModules/claude.py:233
+msgid "Copy sanitized Claude Desktop Access diagnostics"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:3571
+msgid "Could not copy to the clipboard"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:3563
+msgid "Could not open the clipboard"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:413
+msgid "Developer — complete normalized commands and progress"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:614
+msgid "disabled"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:104
+msgid "Editing file"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:3586
+msgid "Embedded browser focus detected: {value}"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:3583
+msgid "Embedded browser loading announcements: {value}"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:399
+msgid "Enable &braille flash messages"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:398
+msgid "Enable &speech announcements"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:586
+msgid "Enable sanitized dia&gnostic logging"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:614
+msgid "enabled"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:2029
+msgid "Ending voice mode"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:429
+msgid "Enhanced — speak pipes and redirects naturally"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:421
 msgid "Essential — thinking, attention, failures, and task completion"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:193
-msgid "expanded"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:755
+#: globalPlugins/claudeDesktopAccess/__init__.py:738
 msgid "Export Claude Desktop Access settings"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:87
+#: globalPlugins/claudeDesktopAccess/__init__.py:111
 msgid "Failure"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:80
+#: globalPlugins/claudeDesktopAccess/__init__.py:104
 msgid "File"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:530
+#: globalPlugins/claudeDesktopAccess/__init__.py:513
 msgid "File activity"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:47
-msgid "Find page items"
+#: globalPlugins/claudeDesktopAccess/__init__.py:3510
+msgid "full"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:185
-msgid "form field"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:23
-msgid "Form fields"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:455
+#: globalPlugins/claudeDesktopAccess/__init__.py:438
 msgid "Full — complete commands and progress"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:412
+#: globalPlugins/claudeDesktopAccess/__init__.py:395
 msgid "Full — complete progress labels and commands"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:405
+#: globalPlugins/claudeDesktopAccess/__init__.py:388
 msgid "General"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4345
+#: globalPlugins/claudeDesktopAccess/__init__.py:3575
 msgid "Global plugin loaded: yes"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:181
-msgid "heading"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:190
-msgid "heading level {level}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:19
-msgid "Headings"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:83
+#: globalPlugins/claudeDesktopAccess/__init__.py:107
 msgid "I am inspecting the current task."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:595
+#: globalPlugins/claudeDesktopAccess/__init__.py:578
 msgid "Idle compatibility &polling interval (milliseconds):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:773
+#: globalPlugins/claudeDesktopAccess/__init__.py:756
 msgid "Import Claude Desktop Access settings"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:455
+#: globalPlugins/claudeDesktopAccess/__init__.py:438
 msgid "Informative"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:440
+#: globalPlugins/claudeDesktopAccess/__init__.py:423
 msgid "Informative — Balanced plus filenames, counts, and timing"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:188
-msgid "item"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:51
-msgid "Item category:"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:757 globalPlugins/claudeDesktopAccess/__init__.py:774
+#: globalPlugins/claudeDesktopAccess/__init__.py:740 globalPlugins/claudeDesktopAccess/__init__.py:757
 msgid "JSON files (*.json)|*.json"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:459
+#: globalPlugins/claudeDesktopAccess/__init__.py:442
 msgid "Keep &conversation reading stable for speech and Braille during live updates"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:182
-msgid "landmark"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:20
-msgid "Landmarks"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4359
+#: globalPlugins/claudeDesktopAccess/__init__.py:3589
 msgid "Last inspection error: {value}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4340
+#: globalPlugins/claudeDesktopAccess/__init__.py:3558
 msgid "Latest full Claude progress copied"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:183
-msgid "link"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:21
-msgid "Links"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:446
+#: globalPlugins/claudeDesktopAccess/__init__.py:429
 msgid "Literal — name command symbols"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:266
-msgid "loaded"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:1914
+#: globalPlugins/claudeDesktopAccess/__init__.py:1845
 msgid "Loaded {count} currently available {agent} recent chats"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1910
+#: globalPlugins/claudeDesktopAccess/__init__.py:1841
 msgid "Loaded {count} {agent} recent chats. More are available; open history again to continue loading"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1894
+#: globalPlugins/claudeDesktopAccess/__init__.py:1823
 msgid "Loading additional {agent} recent chats"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2673
+#: globalPlugins/claudeDesktopAccess/__init__.py:2460
 msgid "Loading complete"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2654
+#: globalPlugins/claudeDesktopAccess/__init__.py:2460
 msgid "Loading page"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:267
-msgid "loading, {percent} percent"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:481
+#: globalPlugins/claudeDesktopAccess/__init__.py:464
 msgid "Loud"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:518
+#: globalPlugins/claudeDesktopAccess/__init__.py:501
 msgid "Maximum background activity (&minutes):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:450
+#: globalPlugins/claudeDesktopAccess/__init__.py:433
 msgid "Maximum spoken command &length:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2193
+#: globalPlugins/claudeDesktopAccess/__init__.py:2019
 msgid "Microphone control is unavailable. Start voice mode first"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2164
+#: globalPlugins/claudeDesktopAccess/__init__.py:1984
 msgid "Microphone muted"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2179
+#: globalPlugins/claudeDesktopAccess/__init__.py:1999
 msgid "Microphone state could not be confirmed"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2165
+#: globalPlugins/claudeDesktopAccess/__init__.py:1985
 msgid "Microphone unmuted"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:411
+#: globalPlugins/claudeDesktopAccess/__init__.py:3510
+msgid "minimal"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:394
 msgid "Minimal — brief activity summaries"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:90
+#: globalPlugins/claudeDesktopAccess/__init__.py:1522
+msgid "Mode"
+msgstr ""
+
+#: globalPlugins/claudeDesktopAccess/__init__.py:114
 msgid "Monitoring active"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:91
+#: globalPlugins/claudeDesktopAccess/__init__.py:115
 msgid "Monitoring inactive"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1906
+#: globalPlugins/claudeDesktopAccess/__init__.py:1837
 msgid "More recent chats could not be loaded. Showing the {count} currently available {agent} chats"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4417
+#: globalPlugins/claudeDesktopAccess/__init__.py:3645
 msgid "Move to Claude before opening chat history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1582
-msgid "Move to Claude before opening navigation"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:208
-msgid "Move to item"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3093
-msgid "Moved to {item}"
-msgstr ""
-
-#: appModules/claude.py:149
+#: appModules/claude.py:188
 msgid "Mute or unmute the Claude microphone"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2201
+#: globalPlugins/claudeDesktopAccess/__init__.py:2030
 msgid "Muting microphone"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4352
+#: globalPlugins/claudeDesktopAccess/__init__.py:3582
 msgid "Native embedded browser navigation: yes"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3359
-msgid "New chat opened"
+#: globalPlugins/claudeDesktopAccess/__init__.py:1523
+msgid "Navigation"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4346 globalPlugins/claudeDesktopAccess/__init__.py:4347 globalPlugins/claudeDesktopAccess/__init__.py:4348 globalPlugins/claudeDesktopAccess/__init__.py:4354 globalPlugins/claudeDesktopAccess/__init__.py:4357
+#: globalPlugins/claudeDesktopAccess/__init__.py:3576 globalPlugins/claudeDesktopAccess/__init__.py:3577 globalPlugins/claudeDesktopAccess/__init__.py:3578 globalPlugins/claudeDesktopAccess/__init__.py:3584 globalPlugins/claudeDesktopAccess/__init__.py:3587
 msgid "no"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1374 globalPlugins/claudeDesktopAccess/__init__.py:4286
+#: globalPlugins/claudeDesktopAccess/__init__.py:1280 globalPlugins/claudeDesktopAccess/__init__.py:3526
 msgid "No activity announcement history is available"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:67
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:65
 msgid "No archived {agent} chats"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:69
+#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:75
 msgid "No Claude control is selected"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4330
+#: globalPlugins/claudeDesktopAccess/__init__.py:3556
 msgid "No complete Claude progress message is available"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2786
-msgid "No embedded browser is available in the current Claude window"
+#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:57
+msgid "No matching controls. Change the search text."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:234
-msgid "No matching browser item is selected"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:125 globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:144
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:137 globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:156
 msgid "No matching {agent} chats"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:303
-msgid "No readable page text was exposed by Claude."
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:1465
+#: globalPlugins/claudeDesktopAccess/__init__.py:1371
 msgid "No recent chat messages are available"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1599
+#: globalPlugins/claudeDesktopAccess/__init__.py:1540
 msgid "No recognized Claude navigation controls were exposed. Use native Tab navigation and include this result in beta feedback."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3052
-msgid "No remembered location is available for this browser page"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4385
+#: globalPlugins/claudeDesktopAccess/__init__.py:3610
 msgid "No {agent} chats are cached yet. Wait a moment and try again"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:446 globalPlugins/claudeDesktopAccess/__init__.py:481
+#: globalPlugins/claudeDesktopAccess/__init__.py:429 globalPlugins/claudeDesktopAccess/__init__.py:464
 msgid "Normal"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:544
+#: globalPlugins/claudeDesktopAccess/__init__.py:527
 msgid "off"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:554
+#: globalPlugins/claudeDesktopAccess/__init__.py:537
 msgid "Off"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1468
+#: globalPlugins/claudeDesktopAccess/__init__.py:1374
 msgid "Only {count} recent chat messages are available"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:155
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:167
 msgid "Open archived chat"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4367
-msgid "Open Claude help"
-msgstr ""
-
-#: appModules/claude.py:153
+#: appModules/claude.py:192
 msgid "Open Claude navigation for modes, artifacts and attachments"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4363
-msgid "Open Claude usage settings"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:611
+#: globalPlugins/claudeDesktopAccess/__init__.py:594
 msgid "Open help and account pages, save sanitized troubleshooting information, or transfer add-on settings."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:80
-msgid "Open in default &browser"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:217
-msgid "Open page in default browser"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4412
+#: appModules/claude.py:249
 msgid "Open searchable and arrow-navigable Claude chat history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3125
-msgid "Opened the page in the default browser"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4365 globalPlugins/claudeDesktopAccess/__init__.py:726
+#: globalPlugins/claudeDesktopAccess/__init__.py:709
 msgid "Opening Claude usage settings"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1008
+#: globalPlugins/claudeDesktopAccess/__init__.py:961
 msgid "Opens file and attachment options. Press Enter or Space to open."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1010
+#: globalPlugins/claudeDesktopAccess/__init__.py:963
 msgid "Opens permission choices. Press Enter or Space to open, then use arrow keys and Enter."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1009
+#: globalPlugins/claudeDesktopAccess/__init__.py:962
 msgid "Opens the model list. Press Enter or Space to open, then use arrow keys and Enter."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:89
+#: globalPlugins/claudeDesktopAccess/__init__.py:113
 msgid "Other progress"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:535
+#: globalPlugins/claudeDesktopAccess/__init__.py:518
 msgid "Other recognized progress"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:553
+#: globalPlugins/claudeDesktopAccess/__init__.py:536
 msgid "Output &route for this category:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:71
-msgid "Page actions"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:57
-msgid "Page items"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:75
-msgid "Page su&mmary"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:299
-msgid "Page: {title}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:124
-msgid "Page: {title}. Address: {address}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4270
+#: appModules/claude.py:205
 msgid "Pause or resume Claude announcements"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:534
+#: globalPlugins/claudeDesktopAccess/__init__.py:517
 msgid "Permission and input requests"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:88 globalPlugins/claudeDesktopAccess/__init__.py:88
+#: globalPlugins/claudeDesktopAccess/__init__.py:112 globalPlugins/claudeDesktopAccess/__init__.py:112
 msgid "Permission required"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:536
+#: globalPlugins/claudeDesktopAccess/__init__.py:519
 msgid "Plain-language commentary"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:472
+#: globalPlugins/claudeDesktopAccess/__init__.py:455
 msgid "Play &progress sounds for enabled announcements"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:485
+#: globalPlugins/claudeDesktopAccess/__init__.py:468
 msgid "Play a continuous &Working sound while Claude is busy"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:497
+#: globalPlugins/claudeDesktopAccess/__init__.py:480
 msgid "Play a distinct sound when a prompt is &submitted"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:470
+#: globalPlugins/claudeDesktopAccess/__init__.py:453
 msgid "Play a sound for task &completion or failure"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:501
+#: globalPlugins/claudeDesktopAccess/__init__.py:484
 msgid "Play sounds when Claude &monitoring becomes active or inactive"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2561
+#: globalPlugins/claudeDesktopAccess/__init__.py:2340
 msgid "Plugin installation complete"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2559
+#: globalPlugins/claudeDesktopAccess/__init__.py:2338
 msgid "Plugin installation in progress"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2563
+#: globalPlugins/claudeDesktopAccess/__init__.py:2342
 msgid "Plugin installation {percent} percent"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:193
-msgid "pressed"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:564
+#: globalPlugins/claudeDesktopAccess/__init__.py:547
 msgid "Preview action (&V):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:579
+#: globalPlugins/claudeDesktopAccess/__init__.py:562
 msgid "Preview selected &sound"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:581
+#: globalPlugins/claudeDesktopAccess/__init__.py:564
 msgid "Preview selected s&peech"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:475
+#: globalPlugins/claudeDesktopAccess/__init__.py:458
 msgid "Progress sound style (&J):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3628 globalPlugins/claudeDesktopAccess/__init__.py:92 globalPlugins/claudeDesktopAccess/__init__.py:92
+#: globalPlugins/claudeDesktopAccess/__init__.py:116 globalPlugins/claudeDesktopAccess/__init__.py:116 globalPlugins/claudeDesktopAccess/__init__.py:2915
 msgid "Prompt submitted"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/core.py:261
+#: globalPlugins/claudeDesktopAccess/core.py:259
 msgid "purchase more credits in Claude usage settings"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:431
+#: globalPlugins/claudeDesktopAccess/__init__.py:414
 msgid "Raw — exact exposed Claude progress text"
 msgstr ""
 
-#: appModules/claude.py:133
+#: appModules/claude.py:172
 msgid "Read the eighth-most-recent Claude message"
 msgstr ""
 
-#: appModules/claude.py:121
+#: appModules/claude.py:160
 msgid "Read the fifth-most-recent Claude message"
 msgstr ""
 
-#: appModules/claude.py:117
+#: appModules/claude.py:156
 msgid "Read the fourth-most-recent Claude message"
 msgstr ""
 
-#: appModules/claude.py:105
+#: appModules/claude.py:144
 msgid "Read the most recent Claude message"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4279
+#: appModules/claude.py:213
 msgid "Read the next Claude announcement"
 msgstr ""
 
-#: appModules/claude.py:137
+#: appModules/claude.py:176
 msgid "Read the ninth-most-recent Claude message"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4275
+#: appModules/claude.py:209
 msgid "Read the previous Claude announcement"
 msgstr ""
 
-#: appModules/claude.py:109
+#: appModules/claude.py:148
 msgid "Read the second-most-recent Claude message"
 msgstr ""
 
-#: appModules/claude.py:129
+#: appModules/claude.py:168
 msgid "Read the seventh-most-recent Claude message"
 msgstr ""
 
-#: appModules/claude.py:125
+#: appModules/claude.py:164
 msgid "Read the sixth-most-recent Claude message"
 msgstr ""
 
-#: appModules/claude.py:141
+#: appModules/claude.py:180
 msgid "Read the tenth-most-recent Claude message"
 msgstr ""
 
-#: appModules/claude.py:113
+#: appModules/claude.py:152
 msgid "Read the third-most-recent Claude message"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1880 globalPlugins/claudeDesktopAccess/__init__.py:4431
+#: globalPlugins/claudeDesktopAccess/__init__.py:1805 globalPlugins/claudeDesktopAccess/__init__.py:3655
 msgid "Recent chat history is already loading"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1934
-msgid "Recent chat history loading stopped because Claude is no longer focused"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:1414 globalPlugins/claudeDesktopAccess/__init__.py:1447
+#: globalPlugins/claudeDesktopAccess/__init__.py:1320 globalPlugins/claudeDesktopAccess/__init__.py:1353
 msgid "Recent chat messages could not be read"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4350
+#: globalPlugins/claudeDesktopAccess/__init__.py:3580
 msgid "Recent chats cached: {count}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:29
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:28
 msgid "Recent chats:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:137
-msgid "Refreshing accessible browser items…"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4250
+#: appModules/claude.py:197
 msgid "Report current Claude activity or repeat the latest message"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3130
-msgid "Requested the native Open in browser action"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:194
-msgid "required"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:78
-msgid "Restore &last location"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:81
-msgid "Return to Claude &prompt"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:220
-msgid "Return to Claude prompt"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3179
-msgid "Returned to the Claude prompt"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:4342
+#: appModules/claude.py:245
 msgid "Run Claude Desktop Access compatibility self-test"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:688 globalPlugins/claudeDesktopAccess/__init__.py:78
+#: globalPlugins/claudeDesktopAccess/__init__.py:102 globalPlugins/claudeDesktopAccess/__init__.py:671
 msgid "Running command"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:81
+#: globalPlugins/claudeDesktopAccess/__init__.py:105
 msgid "Running tests"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:377
+#: globalPlugins/claudeDesktopAccess/__init__.py:360
 msgid "Sanitized Claude Desktop Access support report saved"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4321
+#: globalPlugins/claudeDesktopAccess/__init__.py:3549
 msgid "Sanitized Claude diagnostics copied"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4323
+#: appModules/claude.py:237
 msgid "Save a sanitized Claude Desktop Access support report"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:355
+#: globalPlugins/claudeDesktopAccess/__init__.py:338
 msgid "Save sanitized Claude Desktop Access support report"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:622
+#: globalPlugins/claudeDesktopAccess/__init__.py:605
 msgid "Save sanitized support &report…"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:270
-msgid "scan limit reached"
 msgstr ""
 
 #: globalPlugins/claudeDesktopAccess/claudeNavigator.py:31
 msgid "Scan limit reached. Some controls may be missing."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1623
+#: globalPlugins/claudeDesktopAccess/__init__.py:1551
 msgid "Scanning Claude navigation"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2804
-msgid "Scanning the embedded browser"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:79
+#: globalPlugins/claudeDesktopAccess/__init__.py:103
 msgid "Search"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:26
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:25
 msgid "Search chats:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:48
-msgid "Search current page:"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:79
+#: globalPlugins/claudeDesktopAccess/__init__.py:103
 msgid "Searching the web"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:194
-msgid "selected"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:64
-msgid "Selected item"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:406
+#: globalPlugins/claudeDesktopAccess/__init__.py:389
 msgid "Settings are organized into pages. Press Control+Tab or Shift+Control+Tab to change pages. Select Apply or OK to save changes."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:767
+#: globalPlugins/claudeDesktopAccess/__init__.py:750
 msgid "Settings could not be exported"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:806
+#: globalPlugins/claudeDesktopAccess/__init__.py:789
 msgid "Settings could not be imported"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:808
+#: globalPlugins/claudeDesktopAccess/__init__.py:791
 msgid "Settings imported and loaded into this panel."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4283
+#: appModules/claude.py:217
 msgid "Show Claude announcement history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4307
+#: appModules/claude.py:229
 msgid "Show sanitized Claude Desktop Access diagnostics"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:481
+#: globalPlugins/claudeDesktopAccess/__init__.py:464
 msgid "Soft"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4349
+#: globalPlugins/claudeDesktopAccess/__init__.py:3579
 msgid "Sound inventory: {count} files"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:544
+#: globalPlugins/claudeDesktopAccess/__init__.py:527
 msgid "sound only"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:554
+#: globalPlugins/claudeDesktopAccess/__init__.py:537
 msgid "Sound only"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:469
+#: globalPlugins/claudeDesktopAccess/__init__.py:452
 msgid "Sounds"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:425
+#: globalPlugins/claudeDesktopAccess/__init__.py:408
 msgid "Speech and Braille"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4347
+#: globalPlugins/claudeDesktopAccess/__init__.py:3577
 msgid "Speech enabled: {value}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4290
+#: globalPlugins/claudeDesktopAccess/__init__.py:3530
 msgid "Speech history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:544
+#: globalPlugins/claudeDesktopAccess/__init__.py:527
 msgid "speech only"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:554
+#: globalPlugins/claudeDesktopAccess/__init__.py:537
 msgid "Speech only"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:860
+#: globalPlugins/claudeDesktopAccess/__init__.py:843
 msgid "Speech profile settings reset. Select OK to save."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:429
+#: globalPlugins/claudeDesktopAccess/__init__.py:412
 msgid "Standard — action, target, counts, and useful timing"
 msgstr ""
 
-#: appModules/claude.py:145
+#: appModules/claude.py:184
 msgid "Start or end Claude voice mode"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2199
+#: globalPlugins/claudeDesktopAccess/__init__.py:2028
 msgid "Starting voice mode"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:610
+#: globalPlugins/claudeDesktopAccess/__init__.py:593
 msgid "Support"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:599
+#: globalPlugins/claudeDesktopAccess/__init__.py:582
 msgid "Supported application &names, comma separated:"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:186
-msgid "table"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:24
-msgid "Tables"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:506
+#: globalPlugins/claudeDesktopAccess/__init__.py:489
 msgid "Test command progress sound (&K)"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:422
+#: globalPlugins/claudeDesktopAccess/__init__.py:405
 msgid "Test current announcement outputs (&T)"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:357
+#: globalPlugins/claudeDesktopAccess/__init__.py:340
 msgid "Text files (*.txt)|*.txt"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3096
-msgid "That browser item changed. Refresh Browser Navigator and try again"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3246 globalPlugins/claudeDesktopAccess/__init__.py:4375
+#: globalPlugins/claudeDesktopAccess/__init__.py:3597 globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:111
 msgid "The chat-history mode changed. Open chat history again"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1554
-msgid "The Claude Chat, Cowork and Code mode menu could not be opened"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:1548
-msgid "The Claude Chat, Cowork and Code mode switch is not available in this view"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3182
-msgid "The Claude prompt could not be focused in this view"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:1606
+#: globalPlugins/claudeDesktopAccess/__init__.py:1500 globalPlugins/claudeDesktopAccess/__init__.py:1505
 msgid "The Claude view changed. Reopen navigation."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2209
+#: globalPlugins/claudeDesktopAccess/__init__.py:2038
 msgid "The Claude voice control could not be activated"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:741
+#: globalPlugins/claudeDesktopAccess/__init__.py:724
 msgid "The complete release history could not be opened"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3134
-msgid "The embedded browser did not expose a safe page address or external-browser control"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:3109
-msgid "The embedded browser did not expose its current address"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:375
+#: globalPlugins/claudeDesktopAccess/__init__.py:358
 msgid "The sanitized support report could not be saved"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:237
-msgid "The selected browser item does not expose an activate action"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2256 globalPlugins/claudeDesktopAccess/__init__.py:2268
-msgid "The selected chat action could not be opened"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2253 globalPlugins/claudeDesktopAccess/__init__.py:2265
+#: globalPlugins/claudeDesktopAccess/__init__.py:2069
 msgid "The selected chat's Pin or Archive button could not be focused"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:3262
+#: globalPlugins/claudeDesktopAccess/__init__.py:2485
 msgid "The selected {agent} chat could not be opened"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:305
-msgid "The snapshot ended at the safe scan limit."
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:526 globalPlugins/claudeDesktopAccess/__init__.py:76 globalPlugins/claudeDesktopAccess/__init__.py:76
+#: globalPlugins/claudeDesktopAccess/__init__.py:100 globalPlugins/claudeDesktopAccess/__init__.py:100 globalPlugins/claudeDesktopAccess/__init__.py:509
 msgid "Thinking"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1615
+#: globalPlugins/claudeDesktopAccess/__init__.py:1516
 msgid "This Claude control could not be reached. Try native Tab navigation."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4301
+#: appModules/claude.py:225
 msgid "Toggle Claude privacy redaction"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4263
+#: appModules/claude.py:201
 msgid "Toggle Minimal and Full Claude announcements"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:476
+#: globalPlugins/claudeDesktopAccess/__init__.py:459
 msgid "Tones — musical earcons"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:82
+#: globalPlugins/claudeDesktopAccess/__init__.py:106
 msgid "Tool"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:532
+#: globalPlugins/claudeDesktopAccess/__init__.py:515
 msgid "Tool use"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/core.py:268 globalPlugins/claudeDesktopAccess/core.py:283
+#: globalPlugins/claudeDesktopAccess/core.py:266 globalPlugins/claudeDesktopAccess/core.py:281
 msgid "try again {when}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2303
-msgid "Unarchive confirmation opened; move to the Unarchive and open button"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:195 globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:125
-msgid "unavailable"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2202
+#: globalPlugins/claudeDesktopAccess/__init__.py:2031
 msgid "Unmuting microphone"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:170
-msgid "Unnamed browser control"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:174
-msgid "Unnamed button"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:175
-msgid "Unnamed form field"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:171
-msgid "Unnamed heading"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:178
-msgid "Unnamed item"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:172
-msgid "Unnamed landmark"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:173
-msgid "Unnamed link"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:176
-msgid "Unnamed table"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2977 globalPlugins/claudeDesktopAccess/browserAccess.py:251 globalPlugins/claudeDesktopAccess/browserAccess.py:288 globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:125
-msgid "Untitled page"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/core.py:257
+#: globalPlugins/claudeDesktopAccess/core.py:255
 msgid "upgrade to Pro"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/core.py:259
+#: globalPlugins/claudeDesktopAccess/core.py:257
 msgid "upgrade your plan"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/core.py:285
+#: globalPlugins/claudeDesktopAccess/core.py:283
 msgid "Usage limit reached"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:585
+#: globalPlugins/claudeDesktopAccess/__init__.py:568
 msgid "Use Claude's embedded browser like any other web page in NVDA. Enter or Space activates the current control. Tab and Shift+Tab move between controls. NVDA browse-mode commands work normally."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:82
+#: globalPlugins/claudeDesktopAccess/__init__.py:106
 msgid "Using tool"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:620
+#: globalPlugins/claudeDesktopAccess/__init__.py:603
 msgid "View complete release &history…"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:618
+#: globalPlugins/claudeDesktopAccess/__init__.py:601
 msgid "View current release &notes…"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:195
-msgid "visited"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:2195
+#: globalPlugins/claudeDesktopAccess/__init__.py:2021
 msgid "Voice mode control is not available in this Claude view"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2163
+#: globalPlugins/claudeDesktopAccess/__init__.py:1983
 msgid "Voice mode ended"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2162
+#: globalPlugins/claudeDesktopAccess/__init__.py:1982
 msgid "Voice mode started"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:2181
+#: globalPlugins/claudeDesktopAccess/__init__.py:2001
 msgid "Voice mode state could not be confirmed"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:89
+#: globalPlugins/claudeDesktopAccess/__init__.py:113
 msgid "Waiting"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:606
+#: globalPlugins/claudeDesktopAccess/__init__.py:589
 msgid "Warning: NVDA debug logging records spoken Full-mode text, including commands, even when add-on diagnostics are sanitized."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:529
+#: globalPlugins/claudeDesktopAccess/__init__.py:512
 msgid "Web searches"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:562
+#: globalPlugins/claudeDesktopAccess/__init__.py:545
 msgid "Wording and Preview"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4128 globalPlugins/claudeDesktopAccess/__init__.py:77 globalPlugins/claudeDesktopAccess/__init__.py:77
+#: globalPlugins/claudeDesktopAccess/__init__.py:101 globalPlugins/claudeDesktopAccess/__init__.py:101 globalPlugins/claudeDesktopAccess/__init__.py:3373
 msgid "Working"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:527
+#: globalPlugins/claudeDesktopAccess/__init__.py:510
 msgid "Working and analysis"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:489
+#: globalPlugins/claudeDesktopAccess/__init__.py:472
 msgid "Working sound &interval (milliseconds):"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4346 globalPlugins/claudeDesktopAccess/__init__.py:4347 globalPlugins/claudeDesktopAccess/__init__.py:4348 globalPlugins/claudeDesktopAccess/__init__.py:4354 globalPlugins/claudeDesktopAccess/__init__.py:4357
+#: globalPlugins/claudeDesktopAccess/__init__.py:3576 globalPlugins/claudeDesktopAccess/__init__.py:3577 globalPlugins/claudeDesktopAccess/__init__.py:3578 globalPlugins/claudeDesktopAccess/__init__.py:3584 globalPlugins/claudeDesktopAccess/__init__.py:3587
 msgid "yes"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1471
+#: globalPlugins/claudeDesktopAccess/__init__.py:1377
 msgid "You"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4157
+#: globalPlugins/claudeDesktopAccess/__init__.py:3402
 msgid "{activity} still running"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4152
+#: globalPlugins/claudeDesktopAccess/__init__.py:3397
 msgid "{activity} still running, {duration}"
 msgstr ""
 
@@ -1502,78 +1150,42 @@ msgstr ""
 msgid "{agent} chat history"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:4379 globalPlugins/claudeDesktopAccess/__init__.py:4435
+#: globalPlugins/claudeDesktopAccess/__init__.py:3601 globalPlugins/claudeDesktopAccess/__init__.py:3659
 msgid "{agent} chat history is refreshing. Try again in a moment"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:256
-msgid "{count} browser controls"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:260
-msgid "{count} buttons"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:261
-msgid "{count} form fields"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:257
-msgid "{count} headings"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:56
+#: globalPlugins/claudeDesktopAccess/claudeNavigator.py:61
 msgid "{count} items. Enter moves to the selected item."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:258
-msgid "{count} landmarks"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:259
-msgid "{count} links"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserAccess.py:262
-msgid "{count} tables"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/core.py:290
+#: globalPlugins/claudeDesktopAccess/core.py:288
 msgid "{first} or {last}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/core.py:292
+#: globalPlugins/claudeDesktopAccess/core.py:290
 msgid "{first}, {middle}, or {last}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:633
+#: globalPlugins/claudeDesktopAccess/__init__.py:616
 msgid "{label}: {state}; {output}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/core.py:296
+#: globalPlugins/claudeDesktopAccess/core.py:294
 msgid "{message}. Check Claude usage settings for reset details."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/core.py:295
+#: globalPlugins/claudeDesktopAccess/core.py:293
 msgid "{message}. You can {actions}."
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1561
-msgid "{mode} mode. Mode selector open. Use Up or Down Arrow and Enter to choose a mode."
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/__init__.py:1015
+#: globalPlugins/claudeDesktopAccess/__init__.py:968
 msgid "{native} {help}"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:92
+#: globalPlugins/claudeDesktopAccess/chatHistoryDialog.py:103
 msgid "{recent} recent results; {archived} archived results"
 msgstr ""
 
-#: globalPlugins/claudeDesktopAccess/__init__.py:1472
+#: globalPlugins/claudeDesktopAccess/__init__.py:1378
 msgid "{speaker}: {text}"
-msgstr ""
-
-#: globalPlugins/claudeDesktopAccess/browserNavigatorDialog.py:168
-msgid "{visible} matching items; {total} total items"
 msgstr ""

@@ -12,6 +12,28 @@ import zipfile
 from build_addon import buildPackage, packageData, packageFiles
 
 
+def checkGlobalScope(source, path):
+	"""Reject assignable global commands, including aliases without a default binding."""
+	for node in ast.walk(ast.parse(source, filename=str(path))):
+		if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+			name = node.name
+			for decorator in node.decorator_list:
+				func = decorator.func if isinstance(decorator, ast.Call) else decorator
+				if getattr(func, "id", getattr(func, "attr", "")) == "script":
+					raise ValueError(f"Global script decorator at {path}:{node.lineno}")
+		elif isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Store):
+			name = getattr(node, "id", getattr(node, "attr", ""))
+		elif isinstance(node, ast.Call) and getattr(node.func, "attr", "") in ("bindGesture", "bindGestures"):
+			raise ValueError(f"Global gesture binding at {path}:{node.lineno}")
+		elif isinstance(node, ast.Call) and getattr(node.func, "id", "") == "setattr" and len(node.args) >= 2:
+			key = node.args[1]
+			name = key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else ""
+		else:
+			continue
+		if name.startswith("script_") or name in ("__gestures", "_GlobalPlugin__gestures"):
+			raise ValueError(f"Global command or gesture {name} at {path}:{node.lineno}")
+
+
 def manifestVersionMatches(manifest, version):
 	return bool(re.search(rf"(?m)^version = {re.escape(version)}$", manifest))
 
@@ -32,7 +54,6 @@ def audit(projectRoot, packagePath, version):
 	assert 'class AppModule(appModuleHandler.AppModule)' in app
 	assert len(re.findall(r'"kb:control\+[0-9]":', app)) == 10
 	assert '"kb:NVDA+`": "toggleConversationMode"' in app
-	assert "__gestures" not in plugin, "Unexpected global default bindings"
 	paths = tuple(packageFiles(projectRoot))
 	expected = tuple(path.relative_to(projectRoot).as_posix() for path in paths)
 	assert [name for name in expected if name.startswith("appModules/")] == ["appModules/claude.py"]
@@ -43,6 +64,8 @@ def audit(projectRoot, packagePath, version):
 		pythonCount += 1
 		source = path.read_text(encoding="utf-8")
 		compile(source, str(path), "exec")
+		if path.relative_to(projectRoot).parts[0] == "globalPlugins":
+			checkGlobalScope(source, path)
 		for forbidden in ("CODEX_HOME", "CODE_HOME", "codex://", "code://", "session_index.jsonl", "chatgpt.com", "globalPlugins.codexStatusAnnouncer"):
 			assert forbidden not in source, f"Upstream product dependency: {path.name}: {forbidden}"
 	with zipfile.ZipFile(packagePath) as archive:

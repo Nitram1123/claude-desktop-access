@@ -1,10 +1,8 @@
 """NVDA-independent parsing and privacy helpers for Code activity."""
 
-import json
 import math
 import re
 from collections import deque
-from pathlib import Path
 
 
 def mergeSupportedAppNames(value, requiredNames=("claude",)):
@@ -389,27 +387,6 @@ def backgroundActivityName(category, latestMessage=""):
 		"command": "Command", "build": "Tests", "tool": "Tool operation",
 		"search": "Web search", "thinking": "Thinking", "working": "Processing",
 	}.get(category, "Work")
-
-
-def looksLikeCodeConversation(text):
-	"""Distinguish a conversation document from settings and transient viewers."""
-	text = " ".join(str(text or "").casefold().split())
-	return any(marker in text for marker in (
-		"reply to claude", "ask claude", "message claude", "send a message",
-	))
-
-
-def looksLikeBlankCodeConversation(text):
-	"""Recognize a new blank conversation without mistaking a buffer refresh for one."""
-	text = " ".join(str(text or "").casefold().split())
-	if not looksLikeCodeConversation(text):
-		return False
-	return not (
-		re.search(r"\buser message\s+\d+\b", text)
-		or "response complete:" in text
-		or "claude said:" in text
-		or "you said:" in text
-	)
 
 
 def chatMessageShortcutIndex(keyName):

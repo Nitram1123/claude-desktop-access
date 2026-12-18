@@ -18,7 +18,7 @@ try {
 	if ($LASTEXITCODE -ne 0) { throw "Automated tests failed" }
 	& $PythonPath .\tools\extract_messages.py --check
 	if ($LASTEXITCODE -ne 0) { throw "Translation template validation failed" }
-	& $PythonPath -c "from pathlib import Path; files=list(Path('.').rglob('*.py')); [compile(p.read_text(encoding='utf-8'), str(p), 'exec') for p in files]; print(f'Syntax valid: {len(files)} Python files')"
+	& $PythonPath -c "from pathlib import Path; files=[p for root in ('appModules', 'globalPlugins', 'tools', 'tests') for p in Path(root).rglob('*.py')]; [compile(p.read_text(encoding='utf-8'), str(p), 'exec') for p in files]; print(f'Syntax valid: {len(files)} Python files')"
 	if ($LASTEXITCODE -ne 0) { throw "Python syntax validation failed" }
 	& $PythonPath .\tools\build_addon.py $package
 	if ($LASTEXITCODE -ne 0) { throw "Package creation failed" }

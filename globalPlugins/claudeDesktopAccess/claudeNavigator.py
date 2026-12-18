@@ -2,12 +2,12 @@
 import time
 
 import addonHandler
-import api
 import gui
 import ui
 import wx
 
-from .claudeAdapter import isCodeDocument, nativeNavigationKind, navigationKind, roleName
+from .claudeAdapter import _ariaRole, isCodeDocument, roleName
+from .controls import controlKind
 
 addonHandler.initTranslation()
 
@@ -53,10 +53,16 @@ class ClaudeNavigator(wx.Dialog):
 		self.results.Set([item[0] for item in self.visible])
 		if self.visible:
 			self.results.SetSelection(0)
-		self.status.SetLabel(_("{count} items. Enter moves to the selected item.").format(count=len(self.visible)))
+		if not self.visible:
+			message = _("No matching controls. Change the search text.")
+		elif len(self.visible) == 1:
+			message = _("1 item. Enter moves to the selected item.")
+		else:
+			message = _("{count} items. Enter moves to the selected item.").format(count=len(self.visible))
+		self.status.SetLabel(message)
 
 	def key(self, event):
-		if event.GetKeyCode() == wx.WXK_RETURN:
+		if event.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and self.FindFocus() in (self.search, self.results):
 			self.perform("move")
 		elif event.GetKeyCode() == wx.WXK_ESCAPE:
 			self.Close()
@@ -90,6 +96,7 @@ class NavigationScan:
 		self.items = []
 		self.valid, self.completed = valid, completed
 		self.codeDocument = isCodeDocument(root)
+		self.incomplete = False
 		self.timer = None
 		self.cancelled = False
 		self.startTime = time.monotonic()
@@ -117,27 +124,27 @@ class NavigationScan:
 			self.seen[id(obj)] = obj
 			count += 1
 			try:
-				name = getattr(obj, "name", "")
-				role = getattr(obj, "role", None)
-				kind = nativeNavigationKind(obj)
-				if not kind and not self.codeDocument:
-					kind = navigationKind(name, role)
-				if kind:
-					self.items.append((f"{kind}: {name}" if name else kind, obj))
-				# One sibling at a time avoids unbounded child enumeration.
-				sibling = getattr(obj, "next", None)
-				child = getattr(obj, "firstChild", None) if obj is self.root or roleName(getattr(obj, "role", None)) != "document" else None
-				if sibling and obj is not self.root:
+				# Queue the sibling before touching any property of this node.
+				sibling = getattr(obj, "next", None) if obj is not self.root else None
+				if sibling is not None:
 					self.pending.append(sibling)
-				if child:
+				if obj is not self.root and (
+					roleName(obj.role) in ("article", "document") or _ariaRole(obj) in ("document", "article", "feed", "dialog", "alertdialog")
+				):
+					continue
+				kind = controlKind(obj, self.codeDocument)
+				if kind:
+					self.items.append((kind, obj))
+				child = getattr(obj, "firstChild", None)
+				if child is not None:
 					self.pending.append(child)
 			except Exception:
-				continue
+				self.incomplete = True
 		if self.pending and len(self.seen) < 700 and time.monotonic() - self.startTime < 8:
-			self.timer = wx.CallLater(15, self.step)
+			self.timer = wx.CallLater(1, self.step)
 		else:
 			items = tuple(self.items)
-			truncated = bool(self.pending)
+			truncated = self.incomplete or bool(self.pending)
 			self.pending.clear()
 			self.items.clear()
 			self.seen.clear()

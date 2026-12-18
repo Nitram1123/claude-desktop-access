@@ -1,9 +1,11 @@
 """Synthetic Claude contracts and executable integration tests (not live UI tests)."""
 import ast
 import importlib.util
+import sys
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
+from unittest.mock import patch
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +20,12 @@ def load(name):
 
 
 adapter, core = load("claudeAdapter"), load("core")
+package = ModuleType("_claude_test")
+package.__path__ = [str(PLUGIN)]
+with patch.dict(sys.modules, _claude_test=package):
+	from _claude_test import controls
+with patch.dict(sys.modules, textInfos=SimpleNamespace(POSITION_ALL="all")):
+	snapshots = load("conversationSnapshot")
 
 
 def field(role, name="", **attrs):
@@ -40,6 +48,105 @@ def node(role, name, *children, classes="", aria="", props="", accelerator="", *
 
 
 class ClaudeContracts(unittest.TestCase):
+	def test_live_document_url_overrides_a_code_url_cached_before_chat_navigation(self):
+		current = "https://claude.ai/chat/3be34139-41c9-3aeb-84ed-68dac8eb02e6"
+		document = SimpleNamespace(role="document",value="https://claude.ai/epitaxy/local_old",IAccessibleObject=SimpleNamespace(accValue=lambda child:current))
+		self.assertEqual("claude",adapter.nativeDocumentMode(document))
+		self.assertFalse(adapter.isCodeDocument(document))
+		document.IAccessibleObject.accValue=lambda child: (_ for _ in ()).throw(RuntimeError("provider unavailable"))
+		self.assertFalse(adapter.nativeDocumentUrl(document))
+
+	def test_ia2_workaround_only_applies_to_claudes_chromium_render_surface(self):
+		tree = ast.parse((ROOT / "appModules/claude.py").read_text(encoding="utf-8"))
+		method = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "isBadUIAWindow")
+		class Base:
+			def isBadUIAWindow(self, hwnd):
+				return hwnd == "base-rejected"
+		env = {"Base":Base,"winUser":SimpleNamespace(getClassName=lambda hwnd:hwnd)}
+		exec(compile(ast.fix_missing_locations(ast.Module(body=[ast.ClassDef(name="AppModule",bases=[ast.Name(id="Base",ctx=ast.Load())],keywords=[],body=[method],decorator_list=[])],type_ignores=[])),"provider", "exec"),env)
+		app = env["AppModule"]()
+		self.assertTrue(app.isBadUIAWindow("Chrome_RenderWidgetHostHWND"))
+		self.assertFalse(app.isBadUIAWindow("Chrome_WidgetWin_1"))
+		self.assertFalse(app.isBadUIAWindow("Microsoft.UI.Content.DesktopChildSiteBridge"))
+		self.assertTrue(app.isBadUIAWindow("base-rejected"))
+
+	def scanClass(self):
+		tree = ast.parse((PLUGIN / "claudeNavigator.py").read_text(encoding="utf-8"))
+		node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "NavigationScan")
+		queue = []
+		def later(delay, callback):
+			queue.append(callback)
+			return SimpleNamespace(Stop=lambda: queue.clear())
+		env = {
+			"wx": SimpleNamespace(CallLater=later), "time": time,
+			"controlKind": controls.controlKind, "_ariaRole": adapter._ariaRole,
+			"isCodeDocument": adapter.isCodeDocument, "roleName": adapter.roleName,
+		}
+		exec(compile(ast.Module(body=[node], type_ignores=[]), "scan", "exec"), env)
+		return env["NavigationScan"], queue
+
+	def test_navigator_stays_in_root_and_skips_nested_documents(self):
+		Scan, queue = self.scanClass()
+		outside = SimpleNamespace(name="Upload file", role="BUTTON")
+		nested = SimpleNamespace(name="Artifact", role="DOCUMENT", firstChild=outside)
+		tab = SimpleNamespace(name="Cowork", role="TAB", next=nested)
+		root = SimpleNamespace(name="Claude", role="DOCUMENT", firstChild=tab, next=outside)
+		results = []
+		scan = Scan(root, lambda: True, lambda items, truncated: results.append((items, truncated)))
+		scan.step()
+		while queue:
+			queue.pop(0)()
+		self.assertEqual(1, len(results))
+		self.assertEqual((("Mode", tab),), results[0][0])
+		self.assertFalse(results[0][1])
+
+	def test_navigator_skips_a_broken_node_without_losing_its_siblings(self):
+		Scan, queue = self.scanClass()
+		tab = SimpleNamespace(role="TAB", name="Cowork")
+		class Broken:
+			next = tab
+			@property
+			def role(self):
+				raise OSError("provider gone")
+		root = SimpleNamespace(role="DOCUMENT", name="Claude", firstChild=Broken())
+		results = []
+		Scan(root, lambda: True, lambda *args: results.append(args)).step()
+		while queue:
+			queue.pop(0)()
+		self.assertEqual([((("Mode", tab),), True)], results)
+
+	def test_navigator_cancels_if_user_leaves_claude(self):
+		Scan, queue = self.scanClass()
+		results = []
+		scan = Scan(SimpleNamespace(name="Cowork", role="TAB"), lambda: False, lambda *args: results.append(args))
+		scan.step()
+		self.assertTrue(scan.cancelled)
+		self.assertFalse(results)
+		self.assertFalse(queue)
+
+	def test_navigator_yields_and_caps_large_tree(self):
+		Scan, queue = self.scanClass()
+		child = None
+		for i in range(720):
+			child = SimpleNamespace(name="Cowork", role="TAB", next=child)
+		results = []
+		scan = Scan(SimpleNamespace(name="Claude", role="DOCUMENT", firstChild=child), lambda: True, lambda *args: results.append(args))
+		scan.step()
+		self.assertTrue(queue)
+		self.assertFalse(results)
+		while queue:
+			queue.pop(0)()
+		self.assertTrue(results[0][1])
+		self.assertLessEqual(len(results[0][0]), 699)
+
+	def test_branded_root_only(self):
+		for name in ("Claude", "My project - Claude", "My project – Claude"):
+			self.assertEqual("claude", adapter.conversationDocumentMode([name]))
+		self.assertEqual("cowork", adapter.conversationDocumentMode(["Claude Cowork"]))
+		self.assertEqual("code", adapter.conversationDocumentMode(["Claude Code"]))
+		for names in (["ChatGPT"], ["Code"], ["Google Chrome"], ["Artifact", "Claude"], []):
+			self.assertFalse(adapter.conversationDocumentMode(names))
+
 	def test_code_document_uses_native_url_without_its_title(self):
 		for name in ("", "Beliebiger Titel", "セッション"):
 			self.assertTrue(adapter.isCodeDocument(node("document", name, value="https://claude.ai/epitaxy/session")))
@@ -55,11 +162,34 @@ class ClaudeContracts(unittest.TestCase):
 			node("editabletext", "", IA2Attributes={"class": "ProseMirror"}),
 		):
 			self.assertFalse(adapter.isNativeComposer(editor))
-			node("section", "", editor, classes="rounded-composer")
+			area = node("section", "", editor, classes="rounded-composer")
+			self.assertFalse(adapter.isNativeComposer(editor))
+			node("document", "", area, value="https://claude.ai/epitaxy/local_test")
 			self.assertTrue(adapter.isNativeComposer(editor))
 			# A nested artifact document must not inherit the outer editor's context.
 			node("section", "", node("document", "", editor), classes="rounded-composer")
 			self.assertFalse(adapter.isNativeComposer(editor))
+
+	def test_session_document_uses_the_native_route_and_title(self):
+		uuid = "01234567-89ab-cdef-0123-456789abcdef"
+		for path, name, expected in (
+			("/epitaxy/local_Ab123", "Plan d’été - Claude Code", "Plan d’été"),
+			("/chat/" + uuid, "計画 – Claude", "計画"),
+			("/cowork_sessions/session_Ab123", "Plan | Claude Cowork", "Plan"),
+			("/new", "Nouvelle discussion - Claude", "Nouvelle discussion"),
+			("/epitaxy", "Claude Code", ""),
+		):
+			document = node("document", name, value="https://claude.ai" + path + "/?ref=test#fragment")
+			self.assertEqual((path, expected), adapter.sessionDocument(document))
+		document = node("document", "Claude Code", value="https://claude.ai/epitaxy/new")
+		self.assertEqual(("/epitaxy", ""), adapter.sessionDocument(document))
+		for url in (
+			"https://example.com/epitaxy/local_Ab123",
+			"https://claude.ai/artifacts/" + uuid,
+			"https://claude.ai/chat/" + uuid + "/artifact",
+			"https://claude.ai/chat/" + "-" * 36,
+		):
+			self.assertEqual(("", ""), adapter.sessionDocument(node("document", "Artifact", value=url)))
 
 	def test_code_composer_announces_recalled_text_and_preserves_plain_caret_movement(self):
 		tree = ast.parse((ROOT / "appModules/claude.py").read_text(encoding="utf-8"))
@@ -124,65 +254,6 @@ class ClaudeContracts(unittest.TestCase):
 				self.assertEqual([("send", gesture), *expected], calls)
 				self.assertIsNone(getattr(composer, "_claudeTextBeforeArrow", None))
 
-	def scanClass(self):
-		tree = ast.parse((PLUGIN / "claudeNavigator.py").read_text(encoding="utf-8"))
-		node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "NavigationScan")
-		queue = []
-		def later(delay, callback):
-			queue.append(callback)
-			return SimpleNamespace(Stop=lambda: queue.clear())
-		env = {"wx": SimpleNamespace(CallLater=later), "time": time, "navigationKind": adapter.navigationKind, "nativeNavigationKind": adapter.nativeNavigationKind, "isCodeDocument": adapter.isCodeDocument, "roleName": adapter.roleName}
-		exec(compile(ast.Module(body=[node], type_ignores=[]), "scan", "exec"), env)
-		return env["NavigationScan"], queue
-
-	def test_navigator_stays_in_root_and_skips_nested_documents(self):
-		Scan, queue = self.scanClass()
-		outside = SimpleNamespace(name="Upload file", role="BUTTON")
-		nested = SimpleNamespace(name="Artifact", role="DOCUMENT", firstChild=outside)
-		tab = SimpleNamespace(name="Cowork", role="TAB", next=nested)
-		root = SimpleNamespace(name="Claude", role="DOCUMENT", firstChild=tab, next=outside)
-		results = []
-		scan = Scan(root, lambda: True, lambda items, truncated: results.append((items, truncated)))
-		scan.step()
-		while queue:
-			queue.pop(0)()
-		self.assertEqual(1, len(results))
-		self.assertEqual(["Mode: Cowork"], [item[0] for item in results[0][0]])
-		self.assertFalse(results[0][1])
-
-	def test_navigator_cancels_if_user_leaves_claude(self):
-		Scan, queue = self.scanClass()
-		results = []
-		scan = Scan(SimpleNamespace(name="Cowork", role="TAB"), lambda: False, lambda *args: results.append(args))
-		scan.step()
-		self.assertTrue(scan.cancelled)
-		self.assertFalse(results)
-		self.assertFalse(queue)
-
-	def test_navigator_yields_and_caps_large_tree(self):
-		Scan, queue = self.scanClass()
-		child = None
-		for i in range(720):
-			child = SimpleNamespace(name="Cowork", role="TAB", next=child)
-		results = []
-		scan = Scan(SimpleNamespace(name="Claude", role="DOCUMENT", firstChild=child), lambda: True, lambda *args: results.append(args))
-		scan.step()
-		self.assertTrue(queue)
-		self.assertFalse(results)
-		while queue:
-			queue.pop(0)()
-		self.assertTrue(results[0][1])
-		self.assertLessEqual(len(results[0][0]), 699)
-
-	def test_branded_root_only(self):
-		for name in ("Claude", "My project - Claude", "My project – Claude"):
-			self.assertEqual("claude", adapter.conversationDocumentMode([name]))
-		self.assertEqual("cowork", adapter.conversationDocumentMode(["Claude Cowork"]))
-		self.assertEqual("code", adapter.conversationDocumentMode(["Claude Code"]))
-		for names in (["ChatGPT"], ["Code"], ["Google Chrome"], ["Artifact", "Claude"], []):
-			self.assertFalse(adapter.conversationDocumentMode(names))
-
-
 	def test_only_selected_tabs_change_mode(self):
 		for label, expected in (("Chat", "claude"), ("Cowork", "cowork"), ("Code", "code")):
 			self.assertEqual(expected, adapter.modeFromTab(label, True, True))
@@ -209,6 +280,44 @@ class ClaudeContracts(unittest.TestCase):
 			self.assertTrue(adapter.promptLabel(label))
 		for label in ("Search", "Search chats", "Artifact editor", "API key", "", "Message ChatGPT"):
 			self.assertFalse(adapter.promptLabel(label))
+
+	def test_current_chat_composer_is_identified_without_its_label(self):
+		editor = node("editabletext", "任意", classes="ProseMirror tiptap", IA2Attributes={"id": "box", "class": "ProseMirror tiptap"})
+		root = node("document", "任意", node("landmark", "", editor), value="https://claude.ai/chat/12345678-1234-1234-1234-123456789abc")
+		self.assertTrue(adapter.isNativeComposer(editor))
+		root.value = "https://example.com/chat/12345678-1234-1234-1234-123456789abc"
+		self.assertFalse(adapter.isNativeComposer(editor))
+		root.value = "https://claude.ai/chat/12345678-1234-1234-1234-123456789abc"
+		editor.IA2Attributes["id"] = "artifact-editor"
+		self.assertFalse(adapter.isNativeComposer(editor))
+
+	def test_current_mode_switch_and_document_routes_override_old_mode(self):
+		home = node("radiobutton", "Whatever", states={"CHECKED"})
+		code = node("radiobutton", "Anything", states=set())
+		group = node("grouping", "", home, code, aria="radiogroup", classes="df-app-switch")
+		node("grouping", "", group, classes="dframe-chrome-bar")
+		self.assertEqual("claude", adapter.nativeMode(home))
+		self.assertEqual("Mode", adapter.nativeNavigationKind(code))
+		for path, mode in (("/epitaxy/local_a", "code"), ("/chat/12345678-1234-1234-1234-123456789abc", "claude"), ("/new", "claude"), ("/cowork", "cowork")):
+			self.assertEqual(mode, adapter.nativeDocumentMode(node("document", "Untranslated", value="https://claude.ai"+path)))
+
+	def test_current_composer_controls_are_scoped_to_the_editor_not_the_page(self):
+		editor = node("editabletext", "", classes="ProseMirror tiptap", IA2Attributes={"id":"box", "class":"ProseMirror tiptap"})
+		add = node("menubutton", "任意", states=set())
+		dictate = node("button", "Beliebig", states=set())
+		voice = node("button", "N’importe quoi", states=set())
+		composer = node("section", "", node("section", "", node("section", "", editor)),
+			node("section", "", add),node("section", "",dictate,voice))
+		outside = node("button", "Outside", states=set())
+		root = node("document", "",composer,outside,value="https://claude.ai/new")
+		self.assertEqual((add,dictate,voice),adapter.composerControls(root))
+		self.assertEqual((add,dictate,voice),adapter.composerControls(root,editor))
+		self.assertIs(editor,adapter.nativeComposer(root))
+		other = node("editabletext", "",classes="ProseMirror",IA2Attributes={"id":"box","class":"ProseMirror"})
+		root = node("document","",node("section","",composer,other),value="https://claude.ai/new")
+		self.assertIsNone(adapter.nativeComposer(root))
+		self.assertEqual((),adapter.composerControls(root))
+		self.assertEqual((add,dictate,voice),adapter.composerControls(root,editor))
 
 	def test_speaker_content_is_not_guessed(self):
 		self.assertEqual("", adapter.speakerFromLabel("Claude"))
@@ -334,7 +443,8 @@ class ClaudeContracts(unittest.TestCase):
 		prompt = node("edit", "Reply to Claude", mode="code", appModule=SimpleNamespace(appName="claude"),
 			classes="ProseMirror")
 		self.assertFalse(env["_isCodePromptObject"](prompt))
-		node("section", "", prompt, classes="rounded-composer")
+		area = node("section", "", prompt, classes="rounded-composer")
+		node("document", "", area, value="https://claude.ai/epitaxy/local_test")
 		for label in ("", "Eingabe", "入力"):
 			prompt.name = label
 			self.assertTrue(env["_isCodePromptObject"](prompt))

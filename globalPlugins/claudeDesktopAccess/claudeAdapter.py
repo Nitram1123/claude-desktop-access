@@ -10,6 +10,10 @@ import time
 from urllib.parse import urlsplit
 
 
+_SESSION_UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+_CODE_SESSION_ID = r"(?:local_|session_)[A-Za-z0-9_-]+"
+
+
 def normalized(value):
 	return " ".join(str(value or "").casefold().split())
 
@@ -93,13 +97,27 @@ def _ariaProperty(obj, name):
 def nativeDocumentUrl(obj):
 	if roleName(getattr(obj, "role", None)) != "document":
 		return ""
-	value = getattr(obj, "value", "")
-	if not value:
+	acc = getattr(obj, "IAccessibleObject", None)
+	element = getattr(obj, "UIAElement", None)
+	if acc is not None:
 		try:
-			# Chromium IA2 exposes the document URL through MSAA.
-			value = obj.IAccessibleObject.accValue(0)
+			# SPA navigation can keep the document object and its cached value.
+			value = acc.accValue(0)
 		except Exception:
 			return ""
+	elif callable(getattr(element, "GetCurrentPropertyValue", None)):
+		try:
+			import UIAHandler
+			value = ""
+			for propertyId in (UIAHandler.UIA_ValueValuePropertyId, UIAHandler.UIA_LegacyIAccessibleValuePropertyId):
+				candidate = element.GetCurrentPropertyValue(propertyId)
+				if isinstance(candidate, str) and candidate:
+					value = candidate
+					break
+		except Exception:
+			return ""
+	else:
+		value = getattr(obj, "value", "")
 	return value or ""
 
 
@@ -120,6 +138,47 @@ def isCodeDocument(obj):
 	return bool(codeDocumentUrl(obj))
 
 
+def sessionDocument(obj):
+	"""Return a conversation's stable route and its native document title."""
+	try:
+		url = urlsplit(nativeDocumentUrl(obj))
+	except ValueError:
+		return "", ""
+	if url.scheme != "https" or url.hostname != "claude.ai":
+		return "", ""
+	path = url.path.rstrip("/")
+	if path == "/epitaxy/new":
+		path = "/epitaxy"
+	if path not in ("/new", "/epitaxy", "/cowork") and not re.fullmatch(
+		rf"/(?:chat/{_SESSION_UUID}|epitaxy/{_CODE_SESSION_ID}"
+		rf"|cowork(?:_sessions)?/(?:{_SESSION_UUID}|{_CODE_SESSION_ID}))",
+		path,
+	):
+		return "", ""
+	title = str(getattr(obj, "name", "") or "").strip()
+	brand = r"Claude(?: Code| Cowork)?"
+	if re.fullmatch(brand, title):
+		title = ""
+	else:
+		title = re.sub(rf"\s+(?:-|–|—|\|)\s+{brand}$", "", title).strip()
+	return path, title
+
+
+def sessionRouteMode(path):
+	"""Classify an already verified Claude conversation route."""
+	if path == "/epitaxy" or path.startswith("/epitaxy/"):
+		return "code"
+	if path == "/new" or path.startswith("/chat/"):
+		return "claude"
+	if path == "/cowork" or path.startswith(("/cowork/", "/cowork_sessions/")):
+		return "cowork"
+	return ""
+
+
+def nativeDocumentMode(obj):
+	return sessionRouteMode(sessionDocument(obj)[0])
+
+
 def _ancestors(obj, limit=12):
 	for _ in range(limit):
 		obj = getattr(obj, "parent", None)
@@ -132,8 +191,115 @@ def _inside(obj, className):
 	return any(className in nativeClasses(parent) for parent in _ancestors(obj))
 
 
+def _composerContainer(editor):
+	"""Resolve the nearest trusted editor wrapper, including unwrapped #box."""
+	if "ProseMirror" not in nativeClasses(editor):
+		return None
+	identifier = (getattr(editor, "IA2Attributes", None) or {}).get("id") or _uiaProperty(editor, "currentAutomationId")
+	current = getattr(editor, "parent", None)
+	wrapper = None
+	for _ in range(32):
+		if current is None:
+			break
+		role = roleName(getattr(current, "role", None))
+		if role == "document":
+			if not nativeDocumentMode(current):
+				return None
+			return wrapper or (getattr(editor, "parent", None) if identifier == "box" else None)
+		if role == "article" or _ariaRole(current) in ("feed", "article"):
+			return None
+		if wrapper is None and "rounded-composer" in nativeClasses(current):
+			wrapper = current
+		current = getattr(current, "parent", None)
+	return None
+
+
 def isNativeComposer(obj):
-	return "ProseMirror" in nativeClasses(obj) and _inside(obj, "rounded-composer")
+	return _composerContainer(obj) is not None
+
+
+def nativeComposer(root):
+	"""Find one editor in the current document, excluding transcript and portals."""
+	pending, seen, found = [root], {}, None
+	deadline = time.monotonic() + .5
+	while pending and len(seen) < 400 and time.monotonic() < deadline:
+		obj = pending.pop()
+		if obj is None or id(obj) in seen:
+			continue
+		seen[id(obj)] = obj
+		role = roleName(getattr(obj, "role", None))
+		if role == "editabletext" and isNativeComposer(obj):
+			if found is not None:
+				return None
+			found = obj
+		if obj is not root and (role in ("document", "article", "menu", "popupmenu", "toolbar") or _ariaRole(obj) == "feed" or "dframe-sidebar" in nativeClasses(obj)):
+			continue
+		child = getattr(obj, "lastChild", None)
+		if child is None:
+			# Some providers only expose forward child navigation.
+			child = getattr(obj, "firstChild", None)
+			for _ in range(100):
+				if child is None:
+					break
+				pending.append(child)
+				child = getattr(child, "next", None)
+		else:
+			siblings = []
+			for _ in range(100):
+				if child is None:
+					break
+				siblings.append(child)
+				child = getattr(child, "previous", None)
+			pending.extend(reversed(siblings))
+	return found if not pending else None
+
+
+def composerControls(root, editor=None):
+	"""Read the controls next to one verified composer, without guessing their action."""
+	if editor is not None:
+		document = editor
+		for _ in range(32):
+			if document is None or roleName(getattr(document, "role", None)) == "document":
+				break
+			document = getattr(document, "parent", None)
+		if document != root or not isNativeComposer(editor):
+			editor = None
+	if editor is None:
+		editor = nativeComposer(root)
+	if editor is None:
+		return ()
+	deadline = time.monotonic() + .75
+	excluded = editor
+	for container in _ancestors(editor, 8):
+		pending, seen, controls = [(container, 0)], {}, []
+		while pending and len(seen) < 100 and time.monotonic() < deadline:
+			obj, depth = pending.pop()
+			if obj is None or id(obj) in seen:
+				continue
+			if obj == excluded:
+				continue
+			seen[id(obj)] = obj
+			role = roleName(getattr(obj, "role", None))
+			if role in ("button", "menubutton", "togglebutton"):
+				states = {roleName(s) for s in getattr(obj, "states", ())}
+				if not states.intersection(("invisible", "unavailable", "defunct")):
+					controls.append(obj)
+				continue
+			if role in ("editabletext", "document", "article", "menu", "popupmenu") or _ariaRole(obj) == "feed":
+				continue
+			if depth < 6:
+				child = getattr(obj, "firstChild", None)
+				for _ in range(25):
+					if child is None:
+						break
+					pending.append((child, depth + 1))
+					child = getattr(child, "next", None)
+		if pending:
+			return ()
+		if controls:
+			return tuple(reversed(controls))
+		excluded = container
+	return ()
 
 
 def isComposerArrowGestureIdentifier(identifier):
@@ -146,7 +312,7 @@ def _compactModeChoice(obj):
 		return ""
 	group = getattr(obj, "parent", None)
 	if _ariaRole(group) != "radiogroup" or not (
-		"bg-[var(--cds-segmented-control-track)]" in nativeClasses(group)
+		bool({"bg-[var(--cds-segmented-control-track)]", "df-app-switch"} & nativeClasses(group))
 		and _inside(group, "dframe-chrome-bar")
 	):
 		return ""
@@ -166,8 +332,12 @@ def nativeMode(obj):
 	if roleName(getattr(obj, "role", None)) != "radiobutton":
 		return ""
 	states = {roleName(state) for state in getattr(obj, "states", ())}
-	if states.intersection(("checked", "selected")) and _compactModeChoice(obj) == "code":
-		return "code"
+	if states.intersection(("checked", "selected")):
+		choice = _compactModeChoice(obj)
+		if choice == "code":
+			return "code"
+		if choice == "home" and "df-app-switch" in nativeClasses(getattr(obj, "parent", None)):
+			return "claude"
 	return ""
 
 
@@ -175,6 +345,10 @@ def nativeNavigationKind(obj):
 	role = roleName(getattr(obj, "role", None))
 	if role == "radiobutton" and _compactModeChoice(obj):
 		return "Mode"
+	if role in ("button", "menubutton", "link") and _inside(obj, "dframe-sidebar"):
+		shortcut = _ariaProperty(obj, "keyshortcuts") or _uiaProperty(obj, "currentAcceleratorKey") or getattr(obj, "keyboardShortcut", "")
+		if str(shortcut).casefold() in ("ctrl+k", "control+k", "ctrl+n", "control+n", "ctrl+shift+k", "control+shift+k"):
+			return "Navigation"
 	if role not in ("button", "menubutton"):
 		return ""
 	if (
@@ -183,10 +357,6 @@ def nativeNavigationKind(obj):
 		and (role == "menubutton" or _ariaProperty(obj, "haspopup") == "menu")
 	):
 		return "Attachment"
-	if "hit-row" in nativeClasses(obj) and _inside(obj, "dframe-sidebar"):
-		shortcut = _ariaProperty(obj, "keyshortcuts") or _uiaProperty(obj, "currentAcceleratorKey") or getattr(obj, "keyboardShortcut", "")
-		if str(shortcut).casefold() in ("ctrl+shift+k", "control+shift+k"):
-			return "Navigation"
 	return ""
 
 

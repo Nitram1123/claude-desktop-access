@@ -1,5 +1,11 @@
 # Release history
 
+## Unreleased
+
+- Assign Claude commands from NVDA’s Input Gestures dialog while Claude Desktop has focus. Older global shortcuts may need to be assigned again. The add-on leaves personal gesture files unchanged. Anthropic’s help and usage pages remain available in the Support settings.
+- Verify the active window and conversation before completing delayed actions. Recognize current and earlier composers and mode controls, including when focus is on a toolbar. Prefer IA2 on Claude’s Chromium render surface to preserve article positions, without changing NVDA settings.
+- Limit embedded page loading announcements to observed changes on the focused page. Remove the unused browser navigator.
+
 ## 2026.2.2
 
 Bug fixes based on the 2026.2.1 NVDA log and synthetic reproductions. Compatibility remains stable NVDA 2026.2.
